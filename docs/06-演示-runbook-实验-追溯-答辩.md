@@ -1,0 +1,70 @@
+# Mini AgentOS — 演示脚本 / 对照实验 / 需求追溯 / 答辩预案
+
+---
+
+## 1. 演示 Runbook（答辩现场照此执行）
+
+**场景**：每天跟踪网络安全（cs.CR）新论文 → Collector 抓取 → Reader 筛选/摘要 → Writer 生成每日简报。
+
+| # | 操作 | 预期观察点 | 对应 PPT |
+|---|---|---|---|
+| 1 | `python -m cli run-daemon` | `task.enqueued`（定时触发）→ `task.activated(timer)` → 入队 | 第 10 页 Scheduler |
+| 2 | 观察多 Agent | Collector→Reader→Writer 依次激活，`message.publish` 传论文列表 | 第 11/12 页 协作 |
+| 3 | 查看某任务轨迹 | 面板"执行轨迹"按 step 展示 Build→Decide→Tool→Update | 第 7 页 Runtime |
+| 4 | **断点续跑**：Reader 运行中 `Ctrl+C` 杀进程 → 重启 daemon | `task.started(restored=true, from_step=k)`，从 k+1 继续，最终结果一致 | 第 8 页 State |
+| 5 | **权限-Allow**：读取工作目录内文件 | `permission.decision=allow` | 第 14 页 |
+| 6 | **权限-Confirm**：触发 `send_email` | 状态 `waiting_confirm`，面板高亮；人工确认后继续 | 第 14 页 |
+| 7 | **权限-Deny**：尝试写工作目录外 / 删除数据 | `permission.decision=deny`，无副作用 | 第 14 页 |
+| 8 | **参数校验**：构造非法工具参数 | `tool.result(ok=false, error_code=invalid_args)` | 第 13 页 |
+| 9 | 查看输出 | `workspace/reports/YYYY-MM-DD.md` 生成每日简报 | 结果 |
+
+> 彩排要求：步骤 4（断点续跑）和 6（Confirm）必须单独彩排到**可稳定复现**，这是最容易被问的两个点。
+
+---
+
+## 2. 对照实验设计
+
+**基线系统（Baseline）** = 无统一调度、无快照、无参数校验/权限的最小实现。
+
+| 指标 | 定义 | 采集来源 | 期望方向 |
+|---|---|---|---|
+| 任务成功率 | done / 总任务 | `task.finished` | 本系统 ≥ 基线 |
+| 工具调用成功率 | `tool.result.ok` / `tool.call` | 事件流 | 本系统 > 基线（有校验） |
+| 平均步数 | 每任务步数均值 | `task.finished.steps` | 本系统更稳 |
+| 平均 token | 每成功任务 token | `model.called.tokens` | 报告并分析 |
+| 断点续跑恢复正确率 | 恢复后结果与不中断一致比例 | e2e 测试 | 本系统 100%，基线 0 |
+
+**实验方法**：同一任务集（如 20 个论文跟踪任务，可 mock 模型/数据以稳定复现），本系统 vs 基线各跑一遍，汇总如上表。数据存 `experiments/results.csv`，报告用图表呈现。
+
+> 提示：成功率是二元的，不足以体现效率，故同时报告工具调用成功率与步数/token（承接设计文档 §7）。
+
+---
+
+## 3. 需求 — 模块 — 代码 追溯矩阵
+
+| PPT 页 | 要求 | 模块 | 代码文件 | 验收点 |
+|---|---|---|---|---|
+| 第 2/5 页 | 模型配置 | ModelConfig | `model_config.py` | 可切换模型不改调用方 |
+| 第 2/5 页 | 能力接入 | Capability Registry | `capability.py` | 注册即导出 schema |
+| 第 2/5 页 | 状态管理 | StateStore | `store.py` | 持久化 + 恢复 |
+| 第 2/5 页 | 安全控制 | Permission | `permission.py` | 三态 |
+| 第 2/5 页 | 任务运行 | Scheduler+Runtime | `scheduler.py`/`runtime.py` | 触发/调度/监控 |
+| 第 7 页 | 执行循环 | AgentRuntime | `runtime.py` | 四步 + 四种终止 |
+| 第 8 页 | 状态转移 | StateStore.transition | `store.py`/`runtime.py` | St→St+1 + 断点 |
+| 第 9 页 | 三层记忆 | Memory | `memory.py` | working/session/persistent + 检索注入 |
+| 第 10 页 | 三类触发+队列 | Scheduler | `scheduler.py` | Timer/Event/Dependency |
+| 第 11/12 页 | 多 Agent 协作 | IPC | `ipc.py` | MessageBus + SharedState |
+| 第 13 页 | 工具调用四步 | ToolRuntime | `tool_runtime.py` | 校验→权限→调用→标准化 |
+| 第 14 页 | 权限三态 | Permission | `permission.py` | allow/confirm/deny |
+
+---
+
+## 4. 答辩 Q&A 预案
+
+- **Q：你们和 AIOS 的区别？** 我们是课程级 Mini 内核，聚焦执行循环+状态+权限+调度的最小闭环；借鉴 AIOS 的模块划分（scheduler/memory/tool），但简化持久化与多租户，用 SQLite 快照替代其分布式存储。
+- **Q：断点续跑怎么保证正确？** 每步增量快照落库（step + diff），恢复回放得到目标状态；e2e 测试断言"中断恢复结果 == 不中断结果"，恢复正确率 100%。
+- **Q：Confirm 挂起后进程挂了怎么办？** 状态 `waiting_confirm` 持久化，启动自恢复扫描并等待人工确认，确认后从断点续跑。
+- **Q：权限为什么不能只在工具里判断？** 权限是行为级、需要审计，与工具解耦才能统一策略（路径/域名/阈值白名单）并记录审计日志。
+- **Q：并发下共享状态有竞态吗？** `SharedState.update` 用事务 + 锁保证原子读改写，契约测试验证并发写无竞态。
+- **Q：为什么用全文本地记忆不用向量？** 初期复杂度控制，接口已抽象 `VectorStore|FullTextStore`，可无缝替换。
+- **Q：参数校验和模型 schema 如何保证一致？** 同一 `args_model` 导出 tool schema 并用于校验，单一来源。

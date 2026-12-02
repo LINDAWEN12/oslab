@@ -1,0 +1,464 @@
+==== ppt/slides/slide1.xml ====
+期末大作业：
+AgentOS
+Operating Systems: Design and Implementation
+
+==== ppt/slides/slide2.xml ====
+什么是
+AgentOS
+？
+AgentOS
+应用层
+用户直接接触的 AI
+💬
+Chatbot
+主要负责「回答
+用户
+问题」
+例：ChatGPT / Claude / Gemini 的普通对话
+⚙
+AI Agent
+主要负责「
+替用户
+完成任务」
+例：
+ChatGPT Work
+查资料 → 读文件 → 调工具 → 整理结果
+主要由 
+AgentOS 
+提供运行与管理支持
+基础设施层
+支撑 AI 应用稳定运行
+AgentOS
+让 AI Agent 能稳定、安全、持续地工作
+模型配置
+选对 AI
+能力接入
+接入工具与数据
+状态管理
+保存任务进度
+安全控制
+限制操作范围
+任务运行
+触发、调度、监控
+
+==== ppt/slides/slide3.xml ====
+从 Chatbot 
+到
+ AI
+ Agent
+AgentOS
+用户提问
+：
+“
+最近网络安全领域有哪些值得关注的新论文？
+”
+Chatbot
+回答用户的问题：
+✓
+查找近期论文
+✓
+介绍论文主题
+✓
+总结主要贡献
+核心：
+给出答案
+“有哪些、讲了什么”
+AI Agent
+替用户
+执行
+任务
+：
+查找最新论文
+每日
+找到当天新增论文
+筛选相关论文
+排除无关与重复内容
+读取论文
+提取问题与主要结论
+生成总结
+整理成每日论文摘要
+核心：
+替用户执行完成整个需求
+用户
+需求：
+“
+每天帮我跟踪最新网络安全论文，并整理成摘要。
+”
+
+==== ppt/slides/slide4.xml ====
+为什么 Agent 需要 AgentOS
+？
+-- 执行过程可管理、可控制、可持续
+AgentOS
+Agent 的目标：
+完成
+用户提出的
+任务
+但在Agent真正执行前，系统必须回答
+以下
+问题：
+1
+用什么 AI？
+选择适合任务的模型
+2
+可以用什么？
+网页、文件、邮箱、数据库……
+3
+需要记住什么？
+历史任务、用户偏好、当前进度
+4
+哪些操作被允许？
+能读什么、能改什么、能否发送
+5
+什么时候执行？
+立即、定时，还是被事件触发
+AgentOS
+把这些运行问题统一管理起来
+模型配置
+选对 AI
+能力接入
+接入工具与数据
+状态管理
+保存任务进度
+安全控制
+限制操作范围
+任务运行
+触发、调度、监控
+
+==== ppt/slides/slide5.xml ====
+AgentOS 为 Agent 提供运行环境
+AgentOS
+AgentOS
+运行环境与管理能力
+选择使用的 AI 模型
+决定任务由哪种模型理解和推理
+连接需要的工具和数据
+让 Agent 使用
+网页、文件、邮箱、数据库
+保存任务状态
+记住历史记录、当前进度和已处理内容
+控制操作范围
+限定哪些操作可执行、哪些需要确认
+安排任务运行
+决定立即、定时或事件触发
+监控运行情况
+记录执行过程、结果和异常
+AgentOS 
+支撑 
+Agent 
+执行任务
+任务结果
+例如：论文摘要、报告、邮件草稿等
+GPT / Claude / Gemini…
+做到一半时，下一步从哪里继续？
+
+==== ppt/slides/slide6.xml ====
+从传统 OS 到 AgentOS
+AgentOS
+传统操作系统
+AgentOS
+执行管理
+进程线程
+Runtime
+状态存储
+地址空间
+状态上下文
+任务调度
+CPU
+调度
+触发队列
+协作通信
+IPC
+消息共享
+交互接口
+系统调用
+工具调用
+
+==== ppt/slides/slide7.xml ====
+执行管理
+AgentOS
+传统
+ OS 
+：
+由进程
+/
+线程承载执行
+AgentOS
+：
+由 Runtime 
+持续驱动
+ Agent Run
+Build Context
+LLM Decide
+Tool Execute
+Update State
+终止条件
+Goal
+Done
+Max Steps
+TimeOut
+Error
+
+==== ppt/slides/slide8.xml ====
+State：状态存储
+AgentOS
+描述任务执行到哪里
+Agent 
+持续运行与断点继续的核心
+Sₜ
+当前状态
+Decision
+决策
+Action
+动作
+Obs
+观测
+Sₜ₊₁
+新状态
+基于当前状态和当前观察：
+aₜ ,  Sₜ₊₁ = f
+θ
+(Sₜ , oₜ)
+下一步动作是什么？
+下一个状态是什么？
+
+==== ppt/slides/slide9.xml ====
+Memory：长期与跨步信息
+AgentOS
+Working Memory
+当前上下文
+短期
+Session Memory
+会话历史
+中期
+Persistent Memory
+长期知识
+持久
+Memory 
+存什么？
+记忆如何进入模型上下文？
+这篇论文以前处理过吗？”
+从 
+Memory 
+中查询
+“已处理 
+A/B”
+放进模型上下文
+哪些论文需要继续处理？
+当前问题
+     →     Query     →     
+Retrieve     
+→     Inject Context     →     Reason
+
+==== ppt/slides/slide10.xml ====
+Scheduler：任务调度
+AgentOS
+传统
+ OS 
+：
+CPU Scheduler 
+分配处理器时间
+AgentOS
+：
+AgentOS
+ Scheduler 
+负责任务何时被激活和分发
+Timer
+定时
+触发
+Event
+事件
+触发
+Dependency
+依赖
+触发
+Scheduler
+接收任务 → 排队 → 分发
+Task Queue
+1
+2
+3
+4
+5
+Agent Runtime
+Run 1
+Run 2
+Run 3
+基座
+LLM
+和系统工具等资源的使用
+
+==== ppt/slides/slide11.xml ====
+AgentOS 
+的多 
+Agent 
+协作
+AgentOS
+--  复杂任务可以拆给多个专长不同的 Agent，再由系统组织它们协作
+目标：每天生成一份高质量的网络安全论文简报
+1
+搜索 Agent
+找到当天新增论文
+搜索工具
+2
+筛选 Agent
+判断是否相关、去重
+历史记录
+3
+阅读 Agent
+提取方法、贡献、结论
+PDF / 网页
+4
+写作 Agent
+统一格式生成日报
+模板 / 输出
+AgentOS
+统一协调
+任务拆分
+谁先做、谁后做
+结果传递
+上一步交给下一步
+共享状态
+哪些论文已处理
+权限控制
+每个 Agent 能做什么
+异常处理
+失败后重试或提醒
+
+==== ppt/slides/slide12.xml ====
+协作通信
+AgentOS
+复杂任务拆给多个 
+Agent
+后：
+传统 
+OS：IPC
+    --  
+进程之间怎么交换字节和共享内存
+    --  Pipe、Socket、Shared Memory 
+等
+AgentOS：Agent 
+间通信机制
+-- 多个 
+Agent 
+怎么交换任务语义、结果和状态    
+-- Shared State 或 Message Bus等
+Search Agent
+“找到12篇新论文”
+Message Bus
+“这3篇最相关”
+Writer Agent
+传统
+OS
+：
+共享某块内存
+Process A
+共享内存区域
+Process B
+Agent A
+State Store
+Agent B
+AgentOS
+：
+多个 
+Agent 
+共同访问一个持久化任务状态
+Process A
+bytes
+Pipe /
+Socket
+Process B
+传统
+OS
+：
+字节、数据块
+AgentOS
+：
+任务、消息、结果、状态
+Reader Agent
+Writer Agent
+消息传递
+共享区域 / 状态
+
+==== ppt/slides/slide13.xml ====
+交互接口
+AgentOS
+传统 OS
+Process
+syscall
+File / Network
+AgentOS
+Agent
+Tool 
+call
+Web / File / DB
+Tool Runtime 负责：参数校验 → 权限检查 → 调用工具 → 返回结果
+通过系统调用
+请求
+OS
+执行外部操作
+（操作文件、网络和设备等）
+通过工具调用访问网页、文件与服务
+（搜索、文件、数据库等外部能力）
+OS Kernel
+Tool Runtime
+
+==== ppt/slides/slide14.xml ====
+Permission：从系统资源访问到 Agent 行为控制
+AgentOS
+AgentOS 权限层
+控制 Agent 能做什么
+read_file
+→
+Allow
+send_email
+→
+Confirm
+delete_data
+→
+Deny
+Tool Runtime
+高层行为控制 → 底层资源访问
+传统 OS 权限层
+控制进程能访问什么
+File Permission
+Network Permission
+Device Permission
+
+==== ppt/slides/slide15.xml ====
+期末大作业：
+AgentOS
+/AIOS
+AgentOS
+第
+10
+周（本周）：请同学们
+2-4
+人一组，完成组队登记
+https://table.nju.edu.cn/dtable/forms/c9a2ae2d-1927-4d5f-bd6b-8f5eccac7181/
+第
+11-12
+周：完成大作业选题和主要设计，补充登记表格信息
+第
+13-14
+周：大作业设计目标和实现内容交流
+第
+15-16
+周：完成大作业开发和文档整理
+第
+17-18
+周：大作业完成情况小组报告
+参考资料：
+Camel: 
+https://github.com/camel-ai/camel
+Hermes: 
+https://github.com/NousResearch/hermes-agent
+AG2: 
+https://github.com/ag2ai/ag2
+UFO
+3
+: 
+https://github.com/microsoft/ufo
+AIOS: 
+https://github.com/agiresearch/AIOS
