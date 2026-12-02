@@ -20,6 +20,20 @@ class Event:
 
 传输：进程内 `asyncio.Queue`（有界）；可选持久化到 `events` 表或 JSONL 文件供面板回放。
 
+### `snapshot.restored` 正式负载与产生点
+
+```json
+{
+  "step": 3,              // 实际恢复到的步次（= 快照 MAX(step) 或显式请求步）
+  "requested_step": null, // restore(task_id, step) 的入参；null 表示"最近一次快照"
+  "source": "latest"      // latest | explicit
+}
+```
+
+- **产生点**：`StateStore.restore(task_id, step)` 成功回放出状态后发布；另在 `AgentRuntime.run` 入口发现续跑时（`task.started.restored=true`）对应发布一条，`step` 取续跑起点。
+- **失败语义**：`restore` 返回 `None`（无快照）时**不**发布该事件。
+- **面板用途**：快照列表视图的"恢复入口"点击后回放该事件，展示恢复到的步次与来源。
+
 ---
 
 ## 2. 事件类型与负载
@@ -37,6 +51,7 @@ class Event:
 | `task.waiting_confirm` | `tool, args` | ToolRuntime CONFIRM 分支 | 权限记录 |
 | `message.publish` | `topic, msg_id, sender` | MessageBus.publish | IPC |
 | `snapshot.saved` | `step` | StateStore.checkpoint | 快照列表 |
+| `snapshot.restored` | `step, requested_step, source`(latest/explicit) | StateStore.restore（或 Runtime.run 入口恢复成功时） | 快照列表 / 恢复入口 |
 | `task.finished` | `status, steps, tokens, error` | Runtime.run 返回 | 队列/轨迹收尾 |
 | `runtime.error` | `error, step` | Runtime 异常兜底 | 异常 |
 

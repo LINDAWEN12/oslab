@@ -1,0 +1,43 @@
+metadata:
+  generated: "2026-12-02"
+  source_spec: "题目解读.md, 需要动手的模块.md, MiniAgentOS设计文档.md"
+  target_plan: "docs/implementation-plan/plan.md"
+
+summary:
+  total_requirements: 12
+  covered_requirements: 12
+  missing_requirements: 0
+  coverage_percentage: 100.0
+
+requirements:
+  - req_id: REQ-001
+    plan_mapping: [{item_id: "2.1", description: "模型接入"}]
+  - req_id: REQ-002
+    plan_mapping: [{item_id: "1.1", description: "公共契约"}, {item_id: "4.1", description: "能力接入"}]
+  - req_id: REQ-003
+    plan_mapping: [{item_id: "2.1", description: "模型与循环"}, {item_id: "2.2", description: "终止条件"}]
+  - req_id: REQ-004
+    plan_mapping: [{item_id: "3.1", description: "状态持久化"}]
+  - req_id: REQ-005
+    plan_mapping: [{item_id: "6.1", description: "三层记忆"}]
+  - req_id: REQ-006
+    plan_mapping: [{item_id: "5.1", description: "调度"}]
+  - req_id: REQ-007
+    plan_mapping: [{item_id: "5.1", description: "IPC"}]
+  - req_id: REQ-008
+    plan_mapping: [{item_id: "4.1", description: "工具执行链路"}]
+  - req_id: REQ-009
+    plan_mapping: [{item_id: "4.1", description: "行为权限"}]
+  - req_id: REQ-010
+    plan_mapping: [{item_id: "7.1", description: "论文跟踪应用"}]
+  - req_id: REQ-011
+    plan_mapping: [{item_id: "8.1", description: "可观测性与实验"}]
+  - req_id: REQ-012
+    plan_mapping: [{item_id: "3.1", description: "快照恢复"}, {item_id: "3.2", description: "启动恢复"}]
+
+missing_requirements: []
+orphan_plan_items: []
+validation:
+  passed: true
+  errors: []
+  warnings: []

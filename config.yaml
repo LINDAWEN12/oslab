@@ -1,0 +1,37 @@
+﻿# Mini AgentOS 配置（环境变量优先级高于本文件）
+model:
+  base_url: "${LLM_BASE_URL}"
+  api_key: "${LLM_API_KEY}"
+  model_name: "deepseek-chat"
+  temperature: 0.2
+  max_tokens: 4096
+
+runtime:
+  max_steps: 20
+  timeout_sec: 300
+  retry: 2
+  backoff_base: 1.0
+
+scheduler:
+  max_concurrency: 4
+  cron: "0 8 * * *"
+
+security:
+  workspace_allowlist: ["./workspace"]
+  domain_allowlist: ["export.arxiv.org", "arxiv.org"]
+  confirm_actions: ["send_email"]
+  deny_actions: ["delete_data", "rm", "drop"]
+
+memory:
+  persistent_backend: "fulltext"
+  working_window: 8
+  retrieve_top_k: 5
+  context_token_budget: 6000
+
+storage:
+  db_path: "./data/agentos.db"
+  wal: true
+
+app:
+  arxiv_query: "cat:cs.CR"
+  report_dir: "./workspace/reports"

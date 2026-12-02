@@ -1,7 +1,7 @@
 # Mini AgentOS — API Contract（接口契约 v1.0）
 
 > 目的：冻结跨模块接口，作为 4 人并行开发的唯一事实来源（Single Source of Truth）。
-> 状态：**FROZEN v1.0**。任何变更须走"契约变更流程"（见 §10），变更需全员同意并同步契约测试。
+> 状态：**FROZEN v1.0**（冻结日期 2026-12-02）。任何变更须走"契约变更流程"（见 §10），变更需全员同意并同步契约测试。
 > 对应设计文档：`MiniAgentOS设计文档.md` §3；对应 PPT：第 7、8、9、10、12、13、14 页。
 
 ---
@@ -289,6 +289,22 @@ class RuntimeConfig:
   - `Error`：不可恢复错误 → `FAILED`。
 - 遇 `WAITING_CONFIRM`：`run` 正常返回（不视为失败），状态留库等待人工确认后由 Scheduler/CLI 重新唤醒。
 
+**CONFIRM 挂起与恢复唤醒（v1.0 补充，消除歧义）**
+
+- 持久化字段（`AgentState.vars` 中的保留键，均在 `store.save` 时随状态落库）：
+  - `vars["pending_confirm"]`：`{"call_id", "tool", "args", "step", "permission", "created_at"}`，记录被挂起的那个工具调用；
+  - `vars["confirm_decision"]`：`"approve" | "reject" | None`，由人工确认接口写入。
+- 挂起流程：`tool_runtime.execute` 在 CONFIRM 分支写 `vars["pending_confirm"]`、`store.set_status(WAITING_CONFIRM)`，返回 `Observation(kind="pending")`；`Runtime` 立即落库并 `run` 返回 `TaskResult(status=WAITING_CONFIRM)`。
+- 恢复入口（`AgentRuntime` 提供，CLI/Scheduler 共用）：
+  ```python
+  async def resume(self, task_id: str, *, decision: str | None = None,
+                   approved_args: dict | None = None) -> TaskResult: ...
+  ```
+  - `decision="reject"` → 写入 `vars["confirm_decision"]="reject"`，状态转 `FAILED`（reason=`confirm_rejected`），不产生任何副作用；
+  - `decision="approve"`（默认 `None` 视为继续执行待确认调用）→ 重放 `pending_confirm` 中的工具调用（`approved_args` 可覆盖参数），写入观察结果后自 `step+1` 继续循环；
+  - 恢复触发前须 `store.set_status(task_id, RUNNING)`；进程重启时由启动自恢复扫描（见 `docs/04-数据模型与持久化.md` §5）保留 `WAITING_CONFIRM` 状态，等待人工 `resume`。
+- 幂等要求：同一 `pending_confirm` 的 approve 只执行一次工具（执行后清空 `pending_confirm`），重复 `resume` 不产生重复副作用。
+
 ---
 
 ## 8. Scheduler（`agentos/scheduler.py`）
@@ -355,4 +371,4 @@ class SharedState:        # 底层复用 StateStore.kv_*
 
 | 版本 | 日期 | 变更 | 影响模块 |
 |---|---|---|---|
-| v1.0 | 待填 | 初版冻结 | 全部 |
+| v1.0 | 2026-12-02 | 初版冻结；补齐 CONFIRM 持久化字段（`vars.pending_confirm`/`vars.confirm_decision`）与恢复唤醒接口 `AgentRuntime.resume` | 全部（Runtime/Scheduler/Tool/CLI） |
