@@ -19,7 +19,7 @@ from typing import Any, Iterable
 from pydantic import ValidationError
 
 from agentos.events import EventBus, EventType, NULL_BUS
-from agentos.types import AgentState, Observation, PermissionLevel, ToolCall, ToolResult
+from agentos.types import AgentState, Observation, PermissionLevel, TaskStatus, ToolCall, ToolResult
 
 __all__ = ["ToolRuntime"]
 
@@ -157,6 +157,9 @@ class ToolRuntime:
             "created_at": time.time(),
         }
         state.vars.setdefault("confirm_decision", None)
+        # 契约 §6：CONFIRM 分支由 ToolRuntime 置 WAITING_CONFIRM（Runtime 随后落库并返回）
+        if self.store is not None and hasattr(self.store, "set_status"):
+            await self.store.set_status(state.task_id, TaskStatus.WAITING_CONFIRM)
         self.events.emit(
             EventType.TASK_WAITING_CONFIRM,
             task_id=state.task_id,

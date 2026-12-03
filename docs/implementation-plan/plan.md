@@ -148,15 +148,19 @@ config.yaml
 - [ ] T025 [G2] [Plan:3.2] 实现启动自恢复扫描，恢复 running 任务并处理 waiting_confirm。
 - [ ] T026 [G2] [Plan:3.2] 在 `tests/e2e/test_breakpoint.py` 验证恢复结果与不中断执行一致。
 
-### Phase 5: 工具注册、校验和权限
+### Phase 5: 工具注册、校验和权限（M3，负责人：戴安信）
 
-- [ ] T027 [G3] [Plan:4.1] 在 `agentos/capability.py` 实现 Tool 协议、重复注册保护和 OpenAI schema 导出。
-- [ ] T028 [G3] [P] [Plan:4.1] 在 `tests/contract/test_tool_runtime.py` 建立未知工具、非法参数和多 call 短路测试。
-- [ ] T029 [G3] [Plan:4.1] 在 `agentos/tool_runtime.py` 实现按顺序执行的参数校验→权限→调用四步链路。
-- [ ] T030 [G3] [Plan:4.1] 在 `agentos/permission.py` 实现 Allow/Confirm/Deny 判定及工作目录和域名规则。
-- [ ] T031 [G3] [P] [Plan:4.1] 在 `tests/contract/test_permission.py` 验证三态决策和审计日志。
-- [ ] T032 [G3] [Plan:4.1] 实现 `read_file`、`write_file`、`search_mock`、`send_email` 内置工具及其 Pydantic 参数模型。
-- [ ] T033 [G3] [Plan:4.1] 实现 CONFIRM 挂起、人工确认恢复和拒绝终态接口。
+- [x] T027 [G3] [Plan:4.1] 在 `agentos/capability.py` 实现 Tool 协议、重复注册保护和 OpenAI schema 导出。
+- [x] T028 [G3] [P] [Plan:4.1] 在 `tests/contract/test_tool_runtime.py` 建立未知工具、非法参数和多 call 短路测试。
+- [x] T029 [G3] [Plan:4.1] 在 `agentos/tool_runtime.py` 实现按顺序执行的参数校验→权限→调用四步链路。
+- [x] T030 [G3] [Plan:4.1] 在 `agentos/permission.py` 实现 Allow/Confirm/Deny 判定及工作目录和域名规则。
+- [x] T031 [G3] [P] [Plan:4.1] 在 `tests/contract/test_permission.py` 验证三态决策和审计日志。
+- [x] T032 [G3] [Plan:4.1] 实现 `read_file`、`write_file`、`search_mock`、`send_email` 内置工具及其 Pydantic 参数模型。
+- [x] T033 [G3] [Plan:4.1] 实现 CONFIRM 挂起、人工确认恢复和拒绝终态接口。
+
+> M3 验收（`docs/02`）：非法参数 / 越权 / 挂起测试通过。对应用例见
+> `tests/contract/test_tool_runtime.py`、`tests/contract/test_permission.py`、
+> `tests/e2e/test_breakpoint.py`（approve 幂等 + reject 终态 + approved_args 覆盖）。
 
 ### Phase 6: 调度、IPC 和记忆
 
