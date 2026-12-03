@@ -10,9 +10,11 @@ from typing import Any
 
 import yaml
 
-__all__ = ["Settings", "load_settings", "DEFAULT_CONFIG", "cfg"]
+__all__ = ["Settings", "load_settings", "DEFAULT_CONFIG", "PROJECT_ROOT", "cfg"]
 
-DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config.yaml"
+#: 仓库根目录：``config.yaml`` 中的相对路径（db、workspace、report）都以它为基准
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CONFIG = PROJECT_ROOT / "config.yaml"
 
 _ENV_PAT = re.compile(r"^\$\{([A-Z0-9_]+)\}$")
 

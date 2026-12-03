@@ -7,12 +7,13 @@ import asyncio
 import contextlib
 import csv
 import io
+import os
 from datetime import date, timedelta
 from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from agentos.config import Settings
+from agentos.config import PROJECT_ROOT, Settings
 from agentos.types import TaskStatus
 from cli.main import _run_demo, build_system
 from app.paper_tracking import create_paper_tasks
@@ -101,6 +102,8 @@ async def run_experiment(samples: int, output: str | Path) -> list[dict[str, Any
 
 
 def main() -> None:
+    # 与 CLI 一致：--output 等相对路径以仓库根为基准
+    os.chdir(PROJECT_ROOT)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--samples", type=int, default=20)
     parser.add_argument("--output", default="experiments/results.csv")

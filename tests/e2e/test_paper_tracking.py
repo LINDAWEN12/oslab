@@ -28,3 +28,22 @@ async def test_paper_tracking_demo_runs_end_to_end(tmp_path):
     assert statuses == [TaskStatus.DONE] * 3
     assert system.events.recent(100, type_prefix=EventType.TASK_STARTED)
     system.store.close()
+
+
+async def test_paper_tracking_demo_is_rerunnable_same_day(tmp_path):
+    """同一天重复执行 run-demo 必须可复现：终态任务重置后重新派发，而不是 exit 1。"""
+    settings = Settings()
+    settings.storage.db_path = str(tmp_path / "rerun.sqlite")
+    settings.storage.wal = False
+    settings.security.workspace_allowlist = [str(tmp_path)]
+    settings.app.report_dir = str(tmp_path / "reports")
+    system = build_system(settings=settings, offline_demo=True)
+
+    first = await _run_demo(system, date(2026, 12, 2))
+    second = await _run_demo(system, date(2026, 12, 2))
+
+    assert first == 0
+    assert second == 0
+    assert len(await system.store.all_tasks()) == 3
+    assert (tmp_path / "reports" / "2026-12-02.md").exists()
+    system.store.close()
