@@ -148,7 +148,7 @@ config.yaml
 - [ ] T025 [G2] [Plan:3.2] 实现启动自恢复扫描，恢复 running 任务并处理 waiting_confirm。
 - [ ] T026 [G2] [Plan:3.2] 在 `tests/e2e/test_breakpoint.py` 验证恢复结果与不中断执行一致。
 
-### Phase 5: 工具注册、校验和权限（M3，负责人：戴安信）
+### Phase 5: 工具注册、校验和权限（M3，交互接口 + 安全控制）
 
 - [x] T027 [G3] [Plan:4.1] 在 `agentos/capability.py` 实现 Tool 协议、重复注册保护和 OpenAI schema 导出。
 - [x] T028 [G3] [P] [Plan:4.1] 在 `tests/contract/test_tool_runtime.py` 建立未知工具、非法参数和多 call 短路测试。
