@@ -11,7 +11,7 @@ from datetime import date
 from typing import Any
 
 from agentos.capability import CapabilityRegistry
-from agentos.config import Settings, load_settings
+from agentos.config import PROJECT_ROOT, Settings, load_settings
 from agentos.events import EventBus
 from agentos.ipc import SharedState
 from agentos.memory import Memory
@@ -101,12 +101,20 @@ def build_system(*, settings: Settings | None = None, offline_demo: bool = False
     return System(settings, events, store, registry, model, runtime, Scheduler(store, events=events))
 
 
+async def _submit_paper_tasks(system: System, day: date) -> None:
+    """提交某天的论文任务；当天已跑完则先重置，使演示可重复执行。"""
+    for task in create_paper_tasks(day):
+        status = await system.store.get_status(task.id)
+        if status is not None and status.is_terminal:
+            await system.store.reset_task(task.id)
+        system.scheduler.submit(task)
+
+
 async def _run_demo(system: System, day: date | None = None) -> int:
     run_day = day or date.today()
     if isinstance(system.model, PaperDemoModel):
         system.model.reset(run_day)
-    for task in create_paper_tasks(run_day):
-        system.scheduler.submit(task)
+    await _submit_paper_tasks(system, run_day)
     results = await system.scheduler.dispatch(
         [system.runtime],
         max_concurrency=system.settings.scheduler.max_concurrency,
@@ -134,8 +142,7 @@ async def _run_daemon(system: System) -> None:
         day = date.today()
         if isinstance(system.model, PaperDemoModel):
             system.model.reset(day)
-        for task in create_paper_tasks(day):
-            system.scheduler.submit(task)
+        await _submit_paper_tasks(system, day)
         results = await system.scheduler.dispatch(
             [system.runtime],
             max_concurrency=system.settings.scheduler.max_concurrency,
@@ -220,6 +227,9 @@ async def _dispatch(args: argparse.Namespace) -> int:
 
 
 def main() -> None:
+    # 统一锚定仓库根：config.yaml 里的 ./data、./workspace 等相对路径与此一致，
+    # 因此在任意目录执行 `python -m cli ...` 行为都相同。
+    os.chdir(PROJECT_ROOT)
     args = _parser().parse_args()
     try:
         code = asyncio.run(_dispatch(args))

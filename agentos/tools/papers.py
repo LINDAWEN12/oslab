@@ -87,7 +87,8 @@ class SaveDraftTool:
 
 
 class WriteBriefArgs(BaseModel):
-    date: str = Field(description="简报日期 YYYY-MM-DD")
+    # 严格日期格式：防止 date 里夹带 "../" 让落盘路径逃出 report_dir
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="简报日期 YYYY-MM-DD")
     content: str = Field(description="Markdown 简报正文")
     report_dir: str = Field(default="./workspace/reports", description="报告目录")
 

@@ -55,10 +55,15 @@ class PolicyContext:
         confirm_actions: list[str] | None = None,
         deny_actions: list[str] | None = None,
     ) -> None:
-        self.workspace_allowlist = [Path(p).resolve() for p in (workspace_allowlist or ["./workspace"])]
-        self.domain_allowlist = list(domain_allowlist or ["export.arxiv.org", "arxiv.org"])
-        self.confirm_actions = set(confirm_actions or ["send_email"])
-        self.deny_actions = set(deny_actions or ["delete_data", "rm", "drop"])
+        # 显式传入的空列表表示「全部拒绝/不放行」，不能退回默认值
+        self.workspace_allowlist = [
+            Path(p).resolve() for p in (["./workspace"] if workspace_allowlist is None else workspace_allowlist)
+        ]
+        self.domain_allowlist = list(
+            ["export.arxiv.org", "arxiv.org"] if domain_allowlist is None else domain_allowlist
+        )
+        self.confirm_actions = set(["send_email"] if confirm_actions is None else confirm_actions)
+        self.deny_actions = set(["delete_data", "rm", "drop"] if deny_actions is None else deny_actions)
 
 
 def is_within(path: Path, roots: list[Path]) -> bool:
@@ -97,11 +102,9 @@ class PermissionEngine:
         if name in self.policy.confirm_actions:
             return PermissionLevel.CONFIRM, "confirm_action"
 
-        if name in WRITE_TOOLS or name in READ_TOOLS:
-            field = PATH_FIELD_BY_TOOL.get(name, "path")
-            p = data.get(field)
-            if p and not is_within(Path(p), self.policy.workspace_allowlist):
-                return PermissionLevel.DENY, "path_outside_workspace"
+        target = self._path_target(name, data)
+        if target is not None and not is_within(target, self.policy.workspace_allowlist):
+            return PermissionLevel.DENY, "path_outside_workspace"
 
         if name in NETWORK_TOOLS:
             url = data.get("url") or data.get("base_url")
@@ -119,6 +122,22 @@ class PermissionEngine:
         if declared == PermissionLevel.CONFIRM:
             return PermissionLevel.CONFIRM, "tool_declared_confirm"
         return PermissionLevel.ALLOW, "allowed"
+
+    def _path_target(self, name: str, data: dict[str, Any]) -> Path | None:
+        """返回工具实际会读写的路径，用于工作目录白名单判定。
+
+        ``write_brief`` 的落盘路径是 ``report_dir / f"{date}.md"``，
+        只校验 ``report_dir`` 会被 ``date="../../x"`` 这类参数穿越绕过。
+        """
+        if name == "write_brief":
+            report_dir = data.get("report_dir") or "./workspace/reports"
+            date = str(data.get("date") or "")
+            return Path(report_dir) / f"{date}.md"
+        if name in WRITE_TOOLS or name in READ_TOOLS:
+            field = PATH_FIELD_BY_TOOL.get(name, "path")
+            value = data.get(field)
+            return Path(value) if value else None
+        return None
 
     def _domain_ok(self, domain: str) -> bool:
         d = domain.lower().strip()

@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from agentos.capability import CapabilityRegistry, FuncTool
 from agentos.permission import PermissionEngine, PolicyContext
 from agentos.tool_runtime import ToolRuntime
+from agentos.tools.papers import write_brief_tool
 from agentos.types import AgentState, PermissionLevel, TaskStatus, ToolCall, ToolResult
 
+from tests.mocks.mock_store import MockStore
 from tests.mocks.mock_tool import EchoArgs, MockTool, SideEffectArgs
 
 
@@ -150,3 +154,72 @@ async def test_multiple_calls_execute_in_order():
     )
     assert [o.payload["echo"] for o in obs] == ["a", "b"]
     assert [c["text"] for c in echo.calls] == ["a", "b"]
+
+
+# ----------------------------------------------------------------------
+# CONFIRM 挂起 / 批准（契约 §6 + §7）
+# ----------------------------------------------------------------------
+async def test_confirm_sets_waiting_status_on_store():
+    reg = CapabilityRegistry()
+    email = MockTool(name="send_email", args_model=SideEffectArgs, permission=PermissionLevel.CONFIRM)
+    reg.register(email)
+    store = MockStore()
+    perm = PermissionEngine(PolicyContext(confirm_actions=["send_email"]), store=store)
+    rt = ToolRuntime(reg, perm, store=store)
+    st = make_state()
+
+    obs = await rt.execute([ToolCall(id="1", name="send_email", arguments='{"target": "a@b"}')], st)
+
+    assert obs[0].kind == "pending"
+    assert store.statuses["t1"] == TaskStatus.WAITING_CONFIRM
+    assert email.calls == []
+    assert st.vars["confirm_decision"] is None
+
+
+async def test_approved_confirm_executes_tool_exactly_once():
+    reg = CapabilityRegistry()
+    email = MockTool(name="send_email", args_model=SideEffectArgs, permission=PermissionLevel.CONFIRM)
+    reg.register(email)
+    rt = ToolRuntime(reg, PermissionEngine(PolicyContext(confirm_actions=["send_email"])))
+    st = make_state()
+    call = ToolCall(id="1", name="send_email", arguments='{"target": "a@b"}')
+
+    pending = await rt.execute_one(call, st)
+    assert pending.kind == "pending"
+
+    done = await rt.execute_one(call, st, approved=True, approved_args={"target": "a@b", "amount": 2})
+    assert done.kind == "tool_result"
+    assert email.calls == [{"target": "a@b", "amount": 2}]
+
+
+# ----------------------------------------------------------------------
+# write_brief 路径穿越
+# ----------------------------------------------------------------------
+async def test_write_brief_rejects_traversal_date_as_invalid_args(tmp_path):
+    reg = CapabilityRegistry()
+    reg.register(write_brief_tool)
+    rt = ToolRuntime(reg, PermissionEngine(PolicyContext(workspace_allowlist=[str(tmp_path)])))
+    st = make_state()
+    arguments = json.dumps(
+        {"date": "../../evil", "content": "x", "report_dir": str(tmp_path)}
+    )
+
+    obs = await rt.execute([ToolCall(id="1", name="write_brief", arguments=arguments)], st)
+
+    assert obs[0].kind == "error" and obs[0].error_code == "invalid_args"
+    assert not (tmp_path.parent / "evil.md").exists()
+
+
+async def test_write_brief_writes_inside_workspace(tmp_path):
+    reg = CapabilityRegistry()
+    reg.register(write_brief_tool)
+    rt = ToolRuntime(reg, PermissionEngine(PolicyContext(workspace_allowlist=[str(tmp_path)])))
+    st = make_state()
+    arguments = json.dumps(
+        {"date": "2026-12-03", "content": "# brief", "report_dir": str(tmp_path)}
+    )
+
+    obs = await rt.execute([ToolCall(id="1", name="write_brief", arguments=arguments)], st)
+
+    assert obs[0].kind == "tool_result"
+    assert (tmp_path / "2026-12-03.md").read_text(encoding="utf-8") == "# brief"

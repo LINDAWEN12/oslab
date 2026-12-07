@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import os
 
-from agentos.config import load_settings
+from agentos.config import PROJECT_ROOT, load_settings
 from agentos.events import EventBus
 from agentos.store import StateStore
 from panel.console import ConsolePanel
 
 
 async def _main() -> None:
+    # 与 CLI 一致：相对路径以仓库根为基准
+    os.chdir(PROJECT_ROOT)
     settings = load_settings()
     store = StateStore(settings.storage.db_path, wal=settings.storage.wal, events=EventBus())
     try:

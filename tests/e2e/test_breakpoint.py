@@ -105,6 +105,59 @@ async def test_confirmation_survives_database_reopen_and_executes_once(tmp_path)
     reopened_store.close()
 
 
+async def test_confirmation_reject_is_terminal_without_side_effect(tmp_path):
+    from agentos.types import PermissionLevel
+    from tests.mocks.mock_tool import SideEffectArgs
+
+    task = Task(id="reject-e2e", goal="send email", agent_profile="Writer")
+    email = MockTool(name="send_email", args_model=SideEffectArgs, permission=PermissionLevel.CONFIRM)
+    store = StateStore(tmp_path / "reject.sqlite", wal=False)
+    runtime = make_runtime(
+        store,
+        _OneToolModel("send_email", '{"target":"user@example.test"}'),
+        email,
+    )
+
+    waiting = await runtime.run(task)
+    assert waiting.status is TaskStatus.WAITING_CONFIRM
+
+    rejected = await runtime.resume(task.id, decision="reject")
+    repeated = await runtime.resume(task.id, decision="reject")
+
+    assert rejected.status is TaskStatus.FAILED
+    assert rejected.error == "confirm_rejected"
+    assert repeated.status is TaskStatus.FAILED  # 终态幂等，不重复副作用
+    assert email.calls == []
+    store.close()
+
+
+async def test_approved_args_override_pending_arguments(tmp_path):
+    from agentos.types import PermissionLevel
+    from tests.mocks.mock_tool import SideEffectArgs
+
+    task = Task(id="override-e2e", goal="send email", agent_profile="Writer")
+    email = MockTool(name="send_email", args_model=SideEffectArgs, permission=PermissionLevel.CONFIRM)
+    store = StateStore(tmp_path / "override.sqlite", wal=False)
+    runtime = make_runtime(
+        store,
+        _OneToolModel("send_email", '{"target":"user@example.test"}'),
+        email,
+    )
+
+    waiting = await runtime.run(task)
+    assert waiting.status is TaskStatus.WAITING_CONFIRM
+
+    done = await runtime.resume(
+        task.id,
+        decision="approve",
+        approved_args={"target": "override@example.test", "amount": 2},
+    )
+
+    assert done.status is TaskStatus.DONE
+    assert email.calls == [{"target": "override@example.test", "amount": 2}]
+    store.close()
+
+
 class _OneToolModel:
     def __init__(self, name: str, arguments: str) -> None:
         self.name = name

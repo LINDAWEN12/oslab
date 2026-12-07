@@ -135,7 +135,10 @@ class StateStore:
             cur = _current_flat(conn, task_id)
             if cur is None:
                 raise KeyError(f"no state for task {task_id}")
-            prev_flat = _flat_at(conn, task_id, upto=step)
+            # 只看 step-1 及更早的快照：同一 step 可能被再次 checkpoint（如 reject 分支
+            # 不推进 step 直接落终态），若把本 step 的旧快照算进基线，diff 会退化成
+            # 残缺的增量覆盖掉原基线，restore 回放时字段缺失。
+            prev_flat = _flat_at(conn, task_id, upto=step - 1)
             diff = compute_diff(prev_flat if prev_flat is not None else {}, cur, step)
             conn.execute("BEGIN")
             try:
@@ -274,6 +277,25 @@ class StateStore:
                 "UPDATE tasks SET status=?, updated_at=? WHERE id=?",
                 (status.value, time.time(), task_id),
             )
+
+        await self._write(_do)
+
+    async def reset_task(self, task_id: str) -> None:
+        """把任务重置为 ``pending`` 并清除状态/快照（同日重跑演示用；事件与审计保留）。"""
+
+        def _do(conn: sqlite3.Connection) -> None:
+            conn.execute("BEGIN")
+            try:
+                conn.execute("DELETE FROM snapshots WHERE task_id=?", (task_id,))
+                conn.execute("DELETE FROM states WHERE task_id=?", (task_id,))
+                conn.execute(
+                    "UPDATE tasks SET status=?, updated_at=? WHERE id=?",
+                    (TaskStatus.PENDING.value, time.time(), task_id),
+                )
+                conn.execute("COMMIT")
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
 
         await self._write(_do)
 
