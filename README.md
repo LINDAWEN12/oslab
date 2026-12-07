@@ -42,7 +42,18 @@ python -m cli status
 python -m cli panel
 python -m cli resume <task-id>
 python -m cli confirm <task-id> approve
+python -m cli web --port 8000
 ```
+
+## Web 面板（可选）
+
+```powershell
+python -m pip install -e ".[web]"
+python -m cli web --port 8000        # http://127.0.0.1:8000
+```
+
+四视图（任务队列 / 执行轨迹 / 权限决策 / 快照）每 2 秒自动刷新；状态为 `waiting_confirm` 的任务可直接在页面 approve / reject。
+不想调用真实模型时加 `--offline`。
 
 对照实验：`python -m experiments.run --samples 20 --output experiments/results.csv`。
 

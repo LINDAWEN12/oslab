@@ -176,6 +176,10 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser("run-daemon", help="按 config.yaml 中的 cron 持续运行")
     panel = sub.add_parser("panel", help="查看只读事件面板")
     panel.add_argument("--task-id")
+    web = sub.add_parser("web", help="启动 FastAPI Web 面板（四视图 + 确认交互）")
+    web.add_argument("--host", default="127.0.0.1")
+    web.add_argument("--port", type=int, default=8000)
+    web.add_argument("--offline", action="store_true", help="使用离线演示模型（不调用真实 LLM）")
     submit = sub.add_parser("submit", help="提交一个普通 Agent 任务")
     submit.add_argument("goal")
     submit.add_argument("--profile", default="default")
@@ -231,6 +235,12 @@ def main() -> None:
     # 因此在任意目录执行 `python -m cli ...` 行为都相同。
     os.chdir(PROJECT_ROOT)
     args = _parser().parse_args()
+    if args.command == "web":
+        # uvicorn 自带事件循环，必须在 asyncio.run 之外启动
+        from panel.web import run_web
+
+        run_web(host=args.host, port=args.port, offline_demo=args.offline)
+        raise SystemExit(0)
     try:
         code = asyncio.run(_dispatch(args))
     except KeyboardInterrupt:
