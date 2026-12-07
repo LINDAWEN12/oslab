@@ -13,6 +13,7 @@ import copy
 import inspect
 import json
 import sqlite3
+import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -42,23 +43,31 @@ class StateStore:
             self._conn.execute("PRAGMA journal_mode=WAL;")
         self._conn.execute("PRAGMA synchronous=NORMAL;")
         self._conn.executescript(SCHEMA_SQL)
+        # 同一连接会被 asyncio.to_thread 的多个线程并发使用（Web/调度并发读），
+        # sqlite3 不允许这种并发，用线程锁串行化所有访问（事件持久化共用此锁）。
+        self._db_lock = threading.RLock()
         self._write_lock = asyncio.Lock()
         self.events = events or NULL_BUS
         if events is not None:
-            events.attach_sqlite(self._conn)
+            events.attach_sqlite(self._conn, lock=self._db_lock)
 
     # ------------------------------------------------------------------
     # 基础设施
     # ------------------------------------------------------------------
     def close(self) -> None:
-        self._conn.close()
+        with self._db_lock:
+            self._conn.close()
+
+    def _locked(self, fn: Callable[[sqlite3.Connection], Any]) -> Any:
+        with self._db_lock:
+            return fn(self._conn)
 
     async def _write(self, fn: Callable[[sqlite3.Connection], Any]) -> Any:
         async with self._write_lock:
-            return await asyncio.to_thread(fn, self._conn)
+            return await asyncio.to_thread(self._locked, fn)
 
     async def _read(self, fn: Callable[[sqlite3.Connection], Any]) -> Any:
-        return await asyncio.to_thread(fn, self._conn)
+        return await asyncio.to_thread(self._locked, fn)
 
     # ------------------------------------------------------------------
     # 状态：save / load / set_status
@@ -325,9 +334,10 @@ class StateStore:
         async with self._write_lock:
 
             def _read_tx(conn: sqlite3.Connection):
-                conn.execute("BEGIN IMMEDIATE")
-                row = conn.execute("SELECT val_json FROM kv WHERE key=?", (key,)).fetchone()
-                return loads(row["val_json"]) if row and row["val_json"] else None
+                with self._db_lock:
+                    conn.execute("BEGIN IMMEDIATE")
+                    row = conn.execute("SELECT val_json FROM kv WHERE key=?", (key,)).fetchone()
+                    return loads(row["val_json"]) if row and row["val_json"] else None
 
             old = await asyncio.to_thread(_read_tx, self._conn)
             new = fn(copy.deepcopy(old))
@@ -335,15 +345,16 @@ class StateStore:
                 new = await new
 
             def _commit(conn: sqlite3.Connection) -> None:
-                try:
-                    conn.execute(
-                        "INSERT OR REPLACE INTO kv(key, val_json, updated_at) VALUES(?,?,?)",
-                        (key, dumps(new), time.time()),
-                    )
-                    conn.execute("COMMIT")
-                except Exception:
-                    conn.execute("ROLLBACK")
-                    raise
+                with self._db_lock:
+                    try:
+                        conn.execute(
+                            "INSERT OR REPLACE INTO kv(key, val_json, updated_at) VALUES(?,?,?)",
+                            (key, dumps(new), time.time()),
+                        )
+                        conn.execute("COMMIT")
+                    except Exception:
+                        conn.execute("ROLLBACK")
+                        raise
 
             await asyncio.to_thread(_commit, self._conn)
             return copy.deepcopy(new)

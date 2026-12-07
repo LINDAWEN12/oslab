@@ -8,8 +8,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import sqlite3
+import threading
 import time
 from pathlib import Path
 from typing import Any, AsyncIterator, Iterable
@@ -52,6 +54,7 @@ class EventBus:
         self._log: list[Event] = []
         self._jsonl_path: Path | None = None
         self._conn: sqlite3.Connection | None = None
+        self._conn_lock: threading.RLock | None = None
         self._loop_lock = asyncio.Lock()
 
     # ------------------------------------------------------------------
@@ -109,26 +112,31 @@ class EventBus:
         p.parent.mkdir(parents=True, exist_ok=True)
         self._jsonl_path = p
 
-    def attach_sqlite(self, conn: sqlite3.Connection) -> None:
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS events (
-                   id TEXT PRIMARY KEY, ts REAL NOT NULL, type TEXT NOT NULL,
-                   task_id TEXT, agent TEXT, step INTEGER, data_json TEXT NOT NULL)"""
-        )
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_events_task ON events(task_id)")
-        conn.commit()
+    def attach_sqlite(self, conn: sqlite3.Connection, *, lock: threading.RLock | None = None) -> None:
+        # 连接可能被 StateStore 的线程池并发使用，写入须与 Store 共用同一把线程锁
+        with (lock if lock is not None else contextlib.nullcontext()):
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS events (
+                       id TEXT PRIMARY KEY, ts REAL NOT NULL, type TEXT NOT NULL,
+                       task_id TEXT, agent TEXT, step INTEGER, data_json TEXT NOT NULL)"""
+            )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_events_task ON events(task_id)")
+            conn.commit()
         self._conn = conn
+        self._conn_lock = lock
 
     def _persist(self, ev: Event) -> None:
         if self._jsonl_path is not None:
             with open(self._jsonl_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(ev.to_dict(), ensure_ascii=False) + "\n")
         if self._conn is not None:
-            self._conn.execute(
-                "INSERT OR REPLACE INTO events(id, ts, type, task_id, agent, step, data_json) VALUES(?,?,?,?,?,?,?)",
-                (ev.id, ev.ts, ev.type, ev.task_id, ev.agent, ev.step, json.dumps(ev.data, ensure_ascii=False, default=str)),
-            )
-            self._conn.commit()
+            lock = self._conn_lock if self._conn_lock is not None else contextlib.nullcontext()
+            with lock:
+                self._conn.execute(
+                    "INSERT OR REPLACE INTO events(id, ts, type, task_id, agent, step, data_json) VALUES(?,?,?,?,?,?,?)",
+                    (ev.id, ev.ts, ev.type, ev.task_id, ev.agent, ev.step, json.dumps(ev.data, ensure_ascii=False, default=str)),
+                )
+                self._conn.commit()
 
     def load_jsonl(self, path: str | Path) -> list[Event]:
         """回放：从 JSONL 读取历史事件。"""
