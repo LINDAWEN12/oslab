@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini AgentOS — 只读面板</title>
+  <style>
+    :root {
+      --bg: #0f1115; --panel: #171a21; --line: #262b36; --fg: #e6e9ef;
+      --muted: #8b93a7; --ok: #3fb950; --warn: #d29922; --bad: #f85149; --accent: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--fg);
+      font: 14px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    header {
+      display: flex; align-items: baseline; gap: 12px;
+      padding: 14px 20px; border-bottom: 1px solid var(--line); background: #12151b;
+    }
+    header h1 { margin: 0; font-size: 16px; letter-spacing: .5px; }
+    header .sub { color: var(--muted); font-size: 12px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+    main { display: grid; grid-template-columns: 340px 1fr; gap: 14px; padding: 14px 20px 24px; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    section {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+      min-width: 0;
+    }
+    section h2 { margin: 0 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .4px; }
+    #tasks { max-height: 78vh; overflow: auto; }
+    .task {
+      padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; margin-bottom: 4px;
+    }
+    .task:hover { background: #1c2029; }
+    .task.active { border-color: var(--accent); background: #1a2233; }
+    .task .goal { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .task .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .badge { display: inline-block; padding: 0 6px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); }
+    .badge.done { color: var(--ok); border-color: #214a2c; }
+    .badge.running, .badge.pending { color: var(--accent); border-color: #1f3b5c; }
+    .badge.waiting_confirm { color: var(--warn); border-color: #5c4717; }
+    .badge.failed, .badge.timeout { color: var(--bad); border-color: #5c1f1f; }
+    .right { display: grid; gap: 14px; align-content: start; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button {
+      background: #1f2633; color: var(--fg); border: 1px solid var(--line); border-radius: 7px;
+      padding: 5px 12px; cursor: pointer; font-size: 13px;
+    }
+    button:hover { border-color: var(--accent); }
+    button.approve { border-color: #214a2c; color: var(--ok); }
+    button.reject { border-color: #5c1f1f; color: var(--bad); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .list { max-height: 32vh; overflow: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+    .ev { padding: 3px 0; border-bottom: 1px dashed #202531; word-break: break-all; }
+    .ev .type { color: var(--accent); }
+    .ev .ts, .ev .step { color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #202531; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .chip { display: inline-block; padding: 1px 8px; margin: 2px 4px 2px 0; border-radius: 999px; background: #1c2029; border: 1px solid var(--line); }
+    .empty, #msg { color: var(--muted); font-size: 12px; }
+    #msg.error { color: var(--bad); }
+    .mono { font-family: ui-monospace, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span class="dot" id="dot"></span> Mini AgentOS</h1>
+    <span class="sub" id="sub">只读面板 · 每 2 秒刷新</span>
+    <span class="sub" id="msg"></span>
+  </header>
+
+  <main>
+    <section>
+      <h2>1. 任务队列与调度</h2>
+      <div id="tasks" class="list" style="font-family:inherit;font-size:13px"></div>
+    </section>
+
+    <div class="right">
+      <section>
+        <h2>2. 执行轨迹 <span id="trace-task" class="sub"></span></h2>
+        <div class="row" id="confirm-box" style="margin-bottom:8px"></div>
+        <div id="trace" class="list"></div>
+      </section>
+
+      <section>
+        <h2>3. 工具与权限决策</h2>
+        <div id="audit" class="list"></div>
+      </section>
+
+      <section>
+        <h2>4. 快照</h2>
+        <div id="snapshots"></div>
+      </section>
+    </div>
+  </main>
+
+<script>
+  const state = { selected: null, timer: null };
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function setMsg(text, isError) {
+    const m = document.getElementById("msg");
+    m.textContent = text || "";
+    m.className = isError ? "sub error" : "sub";
+  }
+
+  async function api(path, options) {
+    const res = await fetch(path, options);
+    let data = null;
+    try { data = await res.json(); } catch (_) { /* ignore */ }
+    if (!res.ok) throw new Error((data && data.detail) || ("HTTP " + res.status));
+    return data;
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts * 1000);
+    return d.toLocaleTimeString("zh-CN", { hour12: false });
+  }
+
+  function renderTasks(tasks) {
+    const box = document.getElementById("tasks");
+    box.replaceChildren();
+    if (!tasks.length) { box.append(el("div", "empty", "（暂无任务，先运行 python -m cli run-demo）")); return; }
+    for (const t of tasks) {
+      const row = el("div", "task" + (t.id === state.selected ? " active" : ""));
+      const line = el("div", "row");
+      line.append(el("span", "goal", t.goal));
+      row.append(line);
+      const meta = el("div", "meta");
+      const badge = el("span", "badge " + t.status, t.status || "?");
+      meta.append(badge, document.createTextNode("  " + t.profile + " · " + t.id + " · step " + t.step));
+      row.append(meta);
+      row.addEventListener("click", () => { state.selected = t.id; refresh(); });
+      box.append(row);
+    }
+  }
+
+  function renderConfirm(task) {
+    const box = document.getElementById("confirm-box");
+    box.replaceChildren();
+    if (!task) return;
+    if (task.status === "waiting_confirm") {
+      box.append(el("span", "sub", "该任务正在等待人工确认："));
+      const ok = el("button", "approve", "Approve");
+      const no = el("button", "reject", "Reject");
+      ok.addEventListener("click", () => decide(task.id, "approve"));
+      no.addEventListener("click", () => decide(task.id, "reject"));
+      box.append(ok, no);
+    } else {
+      box.append(el("span", "empty", "当前任务状态：" + (task.status || "?")));
+    }
+  }
+
+  async function decide(id, decision) {
+    try {
+      setMsg("正在提交 " + decision + " …");
+      const out = await api(`/api/tasks/${encodeURIComponent(id)}/confirm`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ decision }),
+      });
+      setMsg("已" + (decision === "approve" ? "批准" : "拒绝") + "：" + out.result.status);
+    } catch (err) {
+      setMsg("确认失败：" + err.message, true);
+    }
+    refresh();
+  }
+
+  function renderEvents(events) {
+    const box = document.getElementById("trace");
+    box.replaceChildren();
+    if (!events.length) { box.append(el("div", "empty", "（暂无事件）")); return; }
+    for (const e of events) {
+      const row = el("div", "ev");
+      row.append(el("span", "ts", fmtTime(e.ts) + " "));
+      if (e.step !== null && e.step !== undefined) row.append(el("span", "step", "step=" + e.step + " "));
+      row.append(el("span", "type", e.type + " "));
+      row.append(document.createTextNode(JSON.stringify(e.data)));
+      box.append(row);
+    }
+  }
+
+  function renderAudit(rows) {
+    const box = document.getElementById("audit");
+    box.replaceChildren();
+    if (!rows.length) { box.append(el("div", "empty", "（暂无权限/工具决策）")); return; }
+    const table = el("table");
+    const head = el("tr");
+    for (const h of ["时间", "工具", "决策", "原因", "参数"]) head.append(el("th", null, h));
+    table.append(head);
+    for (const r of rows.slice().reverse()) {
+      const tr = el("tr");
+      tr.append(el("td", "mono", fmtTime(r.ts)));
+      tr.append(el("td", "mono", r.tool));
+      tr.append(el("td", "badge " + r.decision, r.decision));
+      tr.append(el("td", null, r.reason || ""));
+      tr.append(el("td", "mono", r.args_json || ""));
+      table.append(tr);
+    }
+    box.append(table);
+  }
+
+  function renderSnapshots(snap) {
+    const box = document.getElementById("snapshots");
+    box.replaceChildren();
+    if (!snap.steps || !snap.steps.length) { box.append(el("div", "empty", "（暂无快照）")); return; }
+    box.append(el("span", "empty", "已保存 step："));
+    for (const s of snap.steps) box.append(el("span", "chip mono", String(s)));
+    box.append(el("div", "empty", "最近快照 step=" + snap.latest));
+  }
+
+  async function refresh() {
+    try {
+      const { tasks } = await api("/api/tasks");
+      if (!state.selected && tasks.length) state.selected = tasks[0].id;
+      if (state.selected && !tasks.some(t => t.id === state.selected)) state.selected = tasks[0] ? tasks[0].id : null;
+      renderTasks(tasks);
+      const task = tasks.find(t => t.id === state.selected);
+      document.getElementById("trace-task").textContent = task ? task.id : "";
+      renderConfirm(task);
+      if (!task) {
+        renderEvents([]); renderAudit([]); renderSnapshots({ steps: [] });
+        return;
+      }
+      const [ev, audit, snap] = await Promise.all([
+        api(`/api/tasks/${encodeURIComponent(task.id)}/events?limit=300`),
+        api(`/api/tasks/${encodeURIComponent(task.id)}/audit`),
+        api(`/api/tasks/${encodeURIComponent(task.id)}/snapshots`),
+      ]);
+      renderEvents(ev.events || []);
+      renderAudit(audit.audit || []);
+      renderSnapshots(snap);
+      document.getElementById("dot").style.background = "#3fb950";
+      document.getElementById("sub").textContent = "只读面板 · 每 2 秒刷新 · 最近 " + new Date().toLocaleTimeString("zh-CN", { hour12: false });
+    } catch (err) {
+      document.getElementById("dot").style.background = "#f85149";
+      setMsg("刷新失败：" + err.message, true);
+    }
+  }
+
+  refresh();
+  state.timer = setInterval(refresh, 2000);
+</script>
+</body>
+</html>
