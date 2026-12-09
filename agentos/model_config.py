@@ -150,15 +150,22 @@ class OpenAICompatibleClient:
         choice = (data.get("choices") or [{}])[0]
         msg = choice.get("message") or {}
         content = msg.get("content")
+        # 兼容 deepseek-reasoner 等返回的 reasoning_content：仅保留正式 content，
+        # 推理内容（reasoning_content）不进入消息/记忆，避免污染上下文与工具解析。
+        # 若正式 content 为空但存在 reasoning_content，也不回填（保持契约：content 可为 None）。
         raw_calls = msg.get("tool_calls") or []
         calls: list[ToolCall] = []
         for i, c in enumerate(raw_calls):
             fn = c.get("function") or {}
+            args = fn.get("arguments")
+            # 部分 gateway 会把 arguments 直接给成对象；统一序列化为字符串契约。
+            if isinstance(args, (dict, list)):
+                args = json.dumps(args, ensure_ascii=False)
             calls.append(
                 ToolCall(
                     id=c.get("id") or f"call_{i}",
                     name=fn.get("name", ""),
-                    arguments=fn.get("arguments") or "{}",
+                    arguments=args or "{}",
                 )
             )
         fr_raw = choice.get("finish_reason")
