@@ -30,7 +30,7 @@ async def _with_shared_pool(source: Any, shared: SharedState, *, query: str, lim
         return result
     papers = result.data or []
     await shared.set("papers", papers)
-    return type(result)(ok=True, data={"papers": papers, "count": len(papers)})
+    return type(result)(ok=True, data={"papers": papers, "count": len(papers)}, error=getattr(result, "error", None))
 
 
 def register_paper_tools(
@@ -39,8 +39,12 @@ def register_paper_tools(
     *,
     report_dir: str | Path = "./workspace/reports",
     use_real_data: bool = False,
+    source: Any | None = None,
 ) -> None:
-    source = SearchArxivTool() if use_real_data else SearchMockTool()
+    # ``source`` 显式注入优先（实验中可注入带缓存的 SearchArxivTool）；
+    # 否则按 ``use_real_data`` 选择 arXiv / Mock。
+    if source is None:
+        source = SearchArxivTool() if use_real_data else SearchMockTool()
     fetch = FetchPapersTool(
         lambda **kwargs: _with_shared_pool(source, shared, **kwargs)
     )
@@ -107,3 +111,4 @@ def create_paper_tasks(run_date: date | None = None) -> list[Task]:
             payload={"run_date": day},
         ),
     ]
+

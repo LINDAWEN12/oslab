@@ -2,12 +2,22 @@
 
 - ``search_mock``：从内置 fixtures 检索（离线、可复现，演示/实验默认使用）；
 - ``search_arxiv``：真实 ``export.arxiv.org``，权限引擎按域名白名单判定。
+
+真实数据稳健化（分工 A）：
+- **限速**：同一进程内相邻两次 arXiv 请求间隔 ≥ ``min_interval``（默认 3s）；
+- **缓存**：按 ``(query, limit)`` 命中进程内缓存；可选磁盘缓存（``cache_dir``）供离线复现；
+- **降级**：网络/解析失败时，若配置了 ``fallback`` 则回退到 Mock 数据（默认开启），
+  保证 Collector→Reader→Writer 全链路在断网时仍能跑通；可通过 ``degrade_to_mock=False`` 关闭。
 """
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
+import time
 import xml.etree.ElementTree as ET
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -112,22 +122,115 @@ class SearchArxivTool:
     args_model = SearchArxivArgs
     permission = PermissionLevel.ALLOW
 
-    def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        transport: httpx.AsyncBaseTransport | None = None,
+        *,
+        min_interval: float = 3.0,
+        cache_dir: str | Path | None = None,
+        degrade_to_mock: bool = True,
+        clock=time.monotonic,
+        sleep=asyncio.sleep,
+    ) -> None:
         self._transport = transport
+        self.min_interval = min_interval
+        self.cache_dir = Path(cache_dir) if cache_dir else None
+        self.degrade_to_mock = degrade_to_mock
+        self._clock = clock
+        self._sleep = sleep
+        self._last_request_at: float | None = None
+        self._cache: dict[tuple[str, int], list[dict[str, Any]]] = {}
+        self.call_count = 0
+        self.cache_hits = 0
+        self.degraded = 0
+
+    # -- 缓存 -----------------------------------------------------------
+    def _cache_key(self, query: str, limit: int) -> tuple[str, int]:
+        return (query, limit)
+
+    def _disk_path(self, query: str, limit: int) -> Path | None:
+        if self.cache_dir is None:
+            return None
+        raw = f"{query}\x00{limit}".encode("utf-8")
+        digest = hashlib.sha256(raw).hexdigest()[:16]
+        return self.cache_dir / f"arxiv_{digest}.json"
+
+    def _load_cache(self, query: str, limit: int) -> list[dict[str, Any]] | None:
+        key = self._cache_key(query, limit)
+        if key in self._cache:
+            return self._cache[key]
+        path = self._disk_path(query, limit)
+        if path is not None and path.exists():
+            try:
+                papers = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(papers, list):
+                    self._cache[key] = papers
+                    return papers
+            except (OSError, ValueError):
+                pass
+        return None
+
+    def _store_cache(self, query: str, limit: int, papers: list[dict[str, Any]]) -> None:
+        self._cache[self._cache_key(query, limit)] = papers
+        path = self._disk_path(query, limit)
+        if path is not None:
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(papers, ensure_ascii=False), encoding="utf-8")
+            except OSError:
+                pass
+
+    # -- 限速 -----------------------------------------------------------
+    async def _respect_rate_limit(self) -> None:
+        if self._last_request_at is not None:
+            elapsed = self._clock() - self._last_request_at
+            wait = self.min_interval - elapsed
+            if wait > 0:
+                await self._sleep(wait)
+        self._last_request_at = self._clock()
 
     async def __call__(
         self, query: str = "cat:cs.CR", limit: int = 5, base_url: str = "https://export.arxiv.org/api/query"
     ) -> ToolResult:
+        self.call_count += 1
+        cached = self._load_cache(query, limit)
+        if cached is not None:
+            self.cache_hits += 1
+            return ToolResult(ok=True, data=cached[:limit])
+
         params = {"search_query": query, "start": 0, "max_results": limit, "sortBy": "submittedDate", "sortOrder": "descending"}
         try:
+            await self._respect_rate_limit()
             async with httpx.AsyncClient(timeout=30, transport=self._transport) as client:
                 r = await client.get(base_url, params=params)
                 r.raise_for_status()
                 text = r.text
-        except Exception as exc:  # 网络失败标准化为 tool 失败（由 Runtime 决策）
+            papers = parse_arxiv_atom(text)[:limit]
+        except Exception as exc:  # 网络/解析失败 → 降级或标准化失败
+            if self.degrade_to_mock:
+                self.degraded += 1
+                papers = _mock_fallback(query, limit)
+                return ToolResult(ok=True, data=papers, error=f"arxiv degraded to mock: {exc}")
             return ToolResult(ok=False, error=f"arxiv fetch failed: {exc}")
-        papers = parse_arxiv_atom(text)
-        return ToolResult(ok=True, data=papers[:limit])
+
+        self._store_cache(query, limit, papers)
+        return ToolResult(ok=True, data=papers)
+
+
+def _mock_fallback(query: str, limit: int) -> list[dict[str, Any]]:
+    """arXiv 不可用时的 Mock 降级：复用 SearchMockTool 的匹配逻辑（同步、无网络）。"""
+    q = (query or "").lower().strip()
+    candidates: list[dict[str, Any]] = list(MOCK_PAPERS)
+    if q:
+        hits = [
+            p
+            for p in candidates
+            if q in p["title"].lower() or q in p["abstract"].lower() or any(q in c.lower() for c in p["categories"])
+        ]
+        # 查询串（如 ``cat:cs.CR``）通常匹配不到自然语言关键词，命中为空时退回全量
+        if hits:
+            candidates = hits
+    return candidates[:limit]
 
 
 def parse_arxiv_atom(xml_text: str) -> list[dict[str, Any]]:
