@@ -42,7 +42,12 @@ class System:
     scheduler: Scheduler
 
 
-def build_system(*, settings: Settings | None = None, offline_demo: bool = False) -> System:
+def build_system(
+    *,
+    settings: Settings | None = None,
+    offline_demo: bool = False,
+    data_source: Any | None = None,
+) -> System:
     settings = settings or load_settings()
     events = EventBus()
     store = StateStore(settings.storage.db_path, wal=settings.storage.wal, events=events)
@@ -53,6 +58,7 @@ def build_system(*, settings: Settings | None = None, offline_demo: bool = False
         shared,
         report_dir=settings.app.report_dir,
         use_real_data=bool(offline_demo is False and os.getenv("AGENTOS_USE_ARXIV") == "1"),
+        source=data_source,
     )
     for tool in (read_file_tool, write_file_tool, send_email_tool, delete_data_tool):
         registry.register(tool)
@@ -190,6 +196,9 @@ def _parser() -> argparse.ArgumentParser:
     confirm = sub.add_parser("confirm", help="批准或拒绝挂起的工具调用")
     confirm.add_argument("task_id")
     confirm.add_argument("decision", choices=("approve", "reject"))
+    llm_check = sub.add_parser("llm-check", help="真实 LLM 端点冒烟检查（含 DeepSeek）")
+    llm_check.add_argument("--tools", action="store_true", help="额外验证 tool_calls 解析")
+    llm_check.add_argument("--json", action="store_true", help="只输出 JSON 报告")
     return parser
 
 
@@ -231,7 +240,7 @@ async def _dispatch(args: argparse.Namespace) -> int:
 
 
 def main() -> None:
-    # 统一锚定仓库根：config.yaml 里的 ./data、./workspace 等相对路径与此一致，
+        # 统一锚定仓库根：config.yaml 里的 ./data、./workspace 等相对路径与此一致，
     # 因此在任意目录执行 `python -m cli ...` 行为都相同。
     os.chdir(PROJECT_ROOT)
     args = _parser().parse_args()
@@ -241,6 +250,12 @@ def main() -> None:
 
         run_web(host=args.host, port=args.port, offline_demo=args.offline)
         raise SystemExit(0)
+    if args.command == "llm-check":
+        # 冒烟检查自带完整输出与退出码，独立于常规 dispatch
+        from scripts.smoke_llm import main as smoke_main
+
+        smoke_args = (["--tools"] if args.tools else []) + (["--json"] if args.json else [])
+        raise SystemExit(smoke_main(smoke_args))
     try:
         code = asyncio.run(_dispatch(args))
     except KeyboardInterrupt:
