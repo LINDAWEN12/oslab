@@ -68,6 +68,64 @@ python -m experiments.run --samples 20 --source arxiv --output experiments/resul
 - 这些逻辑由 `tests/contract/test_search_robustness.py`（10 项，离线 mock transport）覆盖，
   无需真实联网即可验证缓存命中、降级、限速路径。
 
+### 2.3 向量记忆真模型联调（分工 B 交付，可复现）
+
+长期记忆默认后端 `fulltext`（bigram 全文，零依赖）。切到 `vector` 用**真 embedding** 做语义召回，
+默认模型 `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`（多语，含中文；可用
+环境变量 `AGENTOS_EMBED_MODEL` 覆盖为 `BAAI/bge-small-zh-v1.5` 等）。
+
+**一次性准备（含 tokenizer；仅需一次，之后可完全离线）：**
+
+```powershell
+# 1) 安装可选依赖（务必让 huggingface_hub 留在 1.x，transformers 5.x 要求 <2.0）
+python -m pip install -e ".[memory-vector]"
+python -m pip install "huggingface_hub>=1.5,<2.0"
+
+# 2) 预下载「全部」文件（权重 + tokenizer/ sentencepiece 词表），避免只下权重导致
+#    “Unrecognized processing class” / tokenizer 缺失
+python -c "from huggingface_hub import snapshot_download; print(snapshot_download('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', allow_patterns=['*.json','*.txt','*.model','sentencepiece*','tokenizer*','*.safetensors']))"
+```
+
+> 网络受限时可在同窗口设镜像 `$env:HF_ENDPOINT = "https://hf-mirror.com"` 后重跑第 2 步；
+> 中途 429/断连就**重复执行同一条命令**，已下载文件会跳过、只补缺的。
+
+**复现验证（目标 6/6 PASS）：**
+
+```powershell
+# 强制离线，证明 tokenizer/模型本地齐全（应输出 OFFLINE EMBED OK (2, 384)）
+python -c "import os; os.environ['HF_HUB_OFFLINE']='1'; from sentence_transformers import SentenceTransformer; m=SentenceTransformer('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'); print('OFFLINE EMBED OK', m.encode(['发邮件通知','提示注入防御'], normalize_embeddings=True).shape)"
+
+# 真模型体检：语义召回（中/英混写）/ 空查询 / 重启从库恢复 / 降级兜底
+python scripts/smoke_memory_vector.py          # 人类可读
+python scripts/smoke_memory_vector.py --json   # CI 用
+```
+
+`smoke_memory_vector.py` 退出码：`0` 全 PASS、`1` 有 FAIL、`2` 缺 `sentence-transformers`
+（此时后端按设计**平滑降级**到全文，不影响主流程）。实测默认 multilingual 模型：
+
+```
+[PASS] semantic_recall_zh:    '如何防止 prompt injection 提示词注入' -> inj 居首
+[PASS] semantic_recall_email: '发邮件通知' -> ['mail', 'inj']
+[PASS] empty_query / restart_recovery / graceful_degrade
+--- 6/6 PASS ---
+```
+
+**无模型环境**（CI / 评审机不便下载）仍可验证向量管线逻辑：`tests/contract/test_memory.py`
+用确定性玩具 embedder 覆盖后端切换、语义排序、重启恢复、清空、降级、去重，`pytest -q` 全绿。
+
+### 2.4 切换后端（config.yaml）
+
+```yaml
+memory:
+  persistent_backend: "vector"                       # memory|fulltext(默认)|vector|fts
+  persistent_backend_path: "data/memory.db"           # 仅 fts 用；相对路径按 PROJECT_ROOT 解析
+```
+
+- `vector` 无模型/断网 → 自动降级到全文，`backend.is_degraded == True`。
+- `fts` 走 SQLite FTS5（trigram 分词，短中文子串可检索）；`persistent_backend_path` 指向独立库，
+  **关闭进程再重开仍可检索**（`tests/contract/test_memory.py` 有覆盖）。
+
+
 ---
 
 ## 3. 需求 — 模块 — 代码 追溯矩阵
@@ -96,5 +154,7 @@ python -m experiments.run --samples 20 --source arxiv --output experiments/resul
 - **Q：Confirm 挂起后进程挂了怎么办？** 状态 `waiting_confirm` 持久化，启动自恢复扫描并等待人工确认，确认后从断点续跑。
 - **Q：权限为什么不能只在工具里判断？** 权限是行为级、需要审计，与工具解耦才能统一策略（路径/域名/阈值白名单）并记录审计日志。
 - **Q：并发下共享状态有竞态吗？** `SharedState.update` 用事务 + 锁保证原子读改写，契约测试验证并发写无竞态。
-- **Q：为什么用全文本地记忆不用向量？** 初期复杂度控制，接口已抽象 `VectorStore|FullTextStore`，可无缝替换。
+- **Q：为什么用全文本地记忆不用向量？** 长期记忆后端已抽象为 `PersistentBackend`，默认 `fulltext`（零依赖、可控），
+  可一行配置切到 `vector`（真 embedding，多语模型）或 `fts`（SQLite FTS5）；缺模型/断网自动降级到全文，
+  真模型联调见 §2.3（`scripts/smoke_memory_vector.py`，6/6 PASS）。
 - **Q：参数校验和模型 schema 如何保证一致？** 同一 `args_model` 导出 tool schema 并用于校验，单一来源。
