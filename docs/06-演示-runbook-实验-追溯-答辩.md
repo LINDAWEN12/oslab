@@ -38,6 +38,36 @@
 
 > 提示：成功率是二元的，不足以体现效率，故同时报告工具调用成功率与步数/token（承接设计文档 §7）。
 
+### 2.1 真实模型联调（分工 A 交付）
+
+答辩前用 `llm-check` 一键探活真实端点，确认配置、chat、工具调用三条链路都通：
+
+```bash
+python -m cli llm-check            # 基础：config + chat + usage
+python -m cli llm-check --tools   # 额外验证 tool_calls 解析（含 tool_call_id 回传）
+python -m cli llm-check --json    # 输出 JSON 报告，便于 CI / 脚本判断
+```
+
+- 配置来自 `.env`（`LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL_NAME`），**真实密钥只写 `.env`，永不入仓**。
+- 输出对 API Key 做脱敏（如 `sk-3***33bf`）；任一检查失败以 `exit 1` 返回并打印原因，绝不抛出异常。
+- 同一脚本也可直接运行：`python -m scripts.smoke_llm [--tools] [--json]`。
+- DeepSeek 示例：`LLM_BASE_URL=https://api.deepseek.com/v1`、`LLM_MODEL_NAME=deepseek-chat`。
+  `deepseek-reasoner`(R1) 的 `reasoning_content` 已被忽略，不污染 `content`。
+
+### 2.2 对照实验接真实数据（分工 A 交付）
+
+```bash
+python -m experiments.run --samples 20 --output experiments/results.csv                # 默认 mock，离线可复现
+python -m experiments.run --samples 20 --source arxiv --output experiments/results.csv # 真实 arXiv
+```
+
+- `--source arxiv` 首轮真实抓取 `export.arxiv.org`，论文缓存在输出目录旁的 `arxiv-cache/`，
+  之后可**离线复算**（"真实但可复现"）。
+- 稳健化：同进程相邻请求 ≥3s 限速；按 `(query, limit)` 命中内存/磁盘缓存；
+  网络或解析失败自动**降级到内置 mock**（可用 `degrade_to_mock=False` 关闭）。
+- 这些逻辑由 `tests/contract/test_search_robustness.py`（10 项，离线 mock transport）覆盖，
+  无需真实联网即可验证缓存命中、降级、限速路径。
+
 ---
 
 ## 3. 需求 — 模块 — 代码 追溯矩阵
