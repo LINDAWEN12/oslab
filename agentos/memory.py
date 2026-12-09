@@ -12,9 +12,25 @@ import re
 from collections import deque
 from typing import Any, Iterable
 
+from agentos.memory_backends import (
+    BACKEND_NAMES,
+    MemoryBackend,
+    PersistentBackend,
+    build_backend,
+)
 from agentos.types import AgentState, Context, MemoryItem, new_id
 
-__all__ = ["Memory", "SessionStore", "FullTextStore", "estimate_tokens", "DEFAULT_SYSTEM_PROMPT"]
+__all__ = [
+    "Memory",
+    "SessionStore",
+    "FullTextStore",
+    "MemoryBackend",
+    "PersistentBackend",
+    "build_backend",
+    "BACKEND_NAMES",
+    "estimate_tokens",
+    "DEFAULT_SYSTEM_PROMPT",
+]
 
 DEFAULT_SYSTEM_PROMPT = (
     "你是一个运行在 Mini AgentOS 上的智能体。"
@@ -68,52 +84,8 @@ class SessionStore:
         return []
 
 
-class FullTextStore:
-    """长期记忆：全文索引（line 级倒排），跨会话、可去重。"""
-
-    def __init__(self, store: Any | None = None) -> None:
-        self.store = store
-        self._items: list[MemoryItem] = []
-
-    async def add(self, item: MemoryItem) -> None:
-        self._items.append(item)
-        if self.store is not None and hasattr(self.store, "memory_add"):
-            await self.store.memory_add(
-                id=item.id,
-                kind="persistent",
-                task_id=item.meta.get("task_id"),
-                text=item.text,
-                meta=item.meta,
-            )
-
-    async def search(self, query: str, top_k: int = 5, *, min_length: int = 1) -> list[MemoryItem]:
-        raw_terms = [t.lower() for t in re.findall(r"[A-Za-z0-9_\u4e00-\u9fff]+", query or "") if len(t) >= min_length]
-
-        def _do() -> list[MemoryItem]:
-            # 保留最长的高信息量检索词；对过长的词额外补充其 bigram 子词
-            pruned: list[str] = []
-            for t in sorted(set(raw_terms), key=len, reverse=True):
-                if not any(t in p for p in pruned):
-                    pruned.append(t)
-            terms = list(pruned)
-            for t in pruned:
-                if len(t) > 2:
-                    terms.extend(t[i : i + 2] for i in range(len(t) - 1))
-            scored: list[tuple[int, MemoryItem]] = []
-            for it in self._items:
-                low = it.text.lower()
-                score = sum(low.count(t) for t in terms) if terms else 0
-                if score:
-                    scored.append((score, it))
-            scored.sort(key=lambda x: x[0], reverse=True)
-            return [it for _, it in scored[:top_k]]
-
-        import asyncio
-
-        return await asyncio.to_thread(_do)
-
-    def __len__(self) -> int:
-        return len(self._items)
+#: 兼容旧名：``FullTextStore`` 现为 ``MemoryBackend`` 的别名（默认全文后端）。
+FullTextStore = MemoryBackend
 
 
 class Memory:
@@ -125,10 +97,18 @@ class Memory:
         token_budget: int = 6000,
         retrieve_top_k: int = 5,
         system_prompt: str = DEFAULT_SYSTEM_PROMPT,
+        backend: PersistentBackend | None = None,
+        backend_name: str = "memory",
+        embedder: Any | None = None,
+        fts_path: str | None = None,
     ) -> None:
         self.working: deque[dict] = deque(maxlen=max(2, working_window))
         self.session = SessionStore(store)
-        self.persistent = FullTextStore(store)
+        # 长期记忆后端：显式传入 backend 优先，否则按 backend_name 选择
+        # （memory/fulltext → 既有全文逻辑；vector / fts 见 docs/08 §3）。
+        self.persistent: PersistentBackend = backend or build_backend(
+            backend_name, store=store, fts_path=fts_path, embedder=embedder
+        )
         self._store = store
         self.working_window = working_window
         self.token_budget = token_budget

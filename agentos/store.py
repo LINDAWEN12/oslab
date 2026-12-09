@@ -481,6 +481,12 @@ class StateStore:
 
         return await self._read(_do)
 
+    async def memory_clear(self, *, kind: str = "persistent") -> None:
+        def _do(conn: sqlite3.Connection) -> None:
+            conn.execute("DELETE FROM memory WHERE kind=?", (kind,))
+
+        await self._write(_do)
+
 
 # ----------------------------------------------------------------------
 # 内部工具：快照回放

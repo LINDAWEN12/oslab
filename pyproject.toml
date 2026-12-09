@@ -24,6 +24,10 @@ web = [
     "fastapi>=0.110",
     "uvicorn>=0.29",
 ]
+memory-vector = [
+    "sentence-transformers>=2.2",
+    "numpy>=1.24",
+]
 
 [project.scripts]
 agentos = "cli.main:main"

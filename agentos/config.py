@@ -79,7 +79,10 @@ class SecuritySettings:
 
 @dataclass
 class MemorySettings:
+    #: 长期记忆后端：memory / fulltext（默认全文）/ vector（真 embedding）/ fts（SQLite FTS5）
     persistent_backend: str = "fulltext"
+    #: fts 后端的独立库文件；relative 路径以 PROJECT_ROOT 为基准；留空则用内存库
+    persistent_backend_path: str | None = None
     working_window: int = 8
     retrieve_top_k: int = 5
     context_token_budget: int = 6000
@@ -132,12 +135,19 @@ def load_settings(path: str | Path | None = None, env_file: str | Path | None = 
     if wal_override is not None:
         storage.wal = wal_override.strip().lower() in {"1", "true", "yes", "on"}
 
+    memory = MemorySettings(**raw.get("memory", {}))
+    if memory.persistent_backend_path:
+        backend_path = Path(memory.persistent_backend_path).expanduser()
+        if not backend_path.is_absolute():
+            backend_path = PROJECT_ROOT / backend_path
+        memory.persistent_backend_path = str(backend_path)
+
     return Settings(
         model=model,
         runtime=RuntimeSettings(**raw.get("runtime", {})),
         scheduler=SchedulerSettings(**raw.get("scheduler", {})),
         security=SecuritySettings(**raw.get("security", {})),
-        memory=MemorySettings(**raw.get("memory", {})),
+        memory=memory,
         storage=storage,
         app=AppSettings(**raw.get("app", {})),
     )

@@ -83,6 +83,8 @@ def build_system(
         working_window=settings.memory.working_window,
         token_budget=settings.memory.context_token_budget,
         retrieve_top_k=settings.memory.retrieve_top_k,
+        backend_name=settings.memory.persistent_backend,
+        fts_path=settings.memory.persistent_backend_path,
     )
     policy = PolicyContext(
         workspace_allowlist=settings.security.workspace_allowlist,
