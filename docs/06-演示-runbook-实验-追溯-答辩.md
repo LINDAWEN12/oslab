@@ -125,6 +125,45 @@ memory:
 - `fts` 走 SQLite FTS5（trigram 分词，短中文子串可检索）；`persistent_backend_path` 指向独立库，
   **关闭进程再重开仍可检索**（`tests/contract/test_memory.py` 有覆盖）。
 
+### 2.5 Web UI 四视图 + 人工确认（分工 C 交付）
+
+现有 `panel/console.py` 是只读文本面板；Web UI 复用同一份 SQLite 数据，提供**队列 / 轨迹 / 权限 / 快照**四视图
+与按钮式 confirm，显著提升答辩观感。路由见 `docs/08` §9（已冻结）。
+
+```powershell
+# 先准备数据（离线可复现），再起服务
+python -m cli run-demo
+python -m cli web --port 8000          # 浏览器打开 http://127.0.0.1:8000
+python -m cli web --port 8000 --offline  # 用离线演示模型（不调真实 LLM）
+```
+
+**现场演示路径（对应 Runbook 步骤 6 的网页版）：**
+
+| 操作 | 预期观察点 |
+|---|---|
+| 打开 `/`，看任务列表 | 每行显示 status / profile / step；`waiting_confirm` 高亮 |
+| 点某任务 → 轨迹视图 | 按 step 展示 Build→Decide→Tool→Update 事件（`/api/tasks/{id}/events`） |
+| 切权限视图 | 工具调用决策 allow / confirm / deny（`/audit`） |
+| 切快照视图 | 已存快照步次与最新步（`/snapshots`） |
+| 对挂起任务点 **Approve** | 页面状态转 `done`，审计新增 approve，邮件仅发送一次（幂等） |
+| 对另一挂起任务点 **Reject** | 转 `FAILED(confirm_rejected)`，无副作用 |
+
+- 只读路径直接查 SQLite；`confirm` 复用 `AgentRuntime.resume` 与 `_lock_for(task_id)`，与 CLI `confirm`、调度器互斥。
+- 错误码：任务不存在 404、状态非 `waiting_confirm` 409、请求体非法 422（见 `test_web_api.py`）。
+- 文本面板 `python -m cli panel` 仍可用，作为 CLI 兜底。
+
+### 2.6 工程收口与 CI（分工 D 交付）
+
+```powershell
+# 锁文件复现安装（CI 同款）
+python -m pip install -r requirements.lock
+python -m pip install -e . --no-deps
+python -m pytest -q          # 期望 124 passed
+```
+
+- CI（`.github/workflows/ci.yml`）：Windows + Linux × Python 3.11/3.12，按 `requirements.lock` 安装后跑 `pytest`，
+  外加 `python -m cli run-demo` 冒烟 job；`ruff` 为**非阻塞**检查。
+- 测试数字以 `pytest -q` 实测为准，README / `docs/07` / 本文件对齐到 **124**。
 
 ---
 
