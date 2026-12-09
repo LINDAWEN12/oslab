@@ -4,7 +4,5 @@
 
 ## Setup（Windows）
 
-对照实验：`python -m experiments.run --samples 20 --output experiments/results.csv`。
-默认用内置 fixture（`--source mock`，离线可复现）；`--source arxiv` 先抓真实 arXiv 论文（带缓存/限速/断网降级）再复算指标，"真实但可复现"。
-
+> 安装**以锁定文件为准**，保证各机可复现。开发验证基线：`pytest -q` → **124 passed**。
 
