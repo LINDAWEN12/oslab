@@ -122,6 +122,17 @@ class AgentRuntime:
                 state.vars.pop("pending_confirm", None)
                 state.status = TaskStatus.FAILED
                 state.error = "confirm_rejected"
+                # 与 approve 对称：人工拒绝也要留审计（panel/Web 可追溯）
+                if self.store is not None and hasattr(self.store, "audit"):
+                    await self.store.audit(
+                        id=f"confirm-reject-{pending['call_id']}",
+                        task_id=task_id,
+                        step=state.step,
+                        tool=str(pending["tool"]),
+                        args_json=json.dumps(pending.get("args") or {}, ensure_ascii=False, default=str),
+                        decision="reject",
+                        reason="human confirmation",
+                    )
                 await self._save_step(state)
                 await self.store.set_status(task_id, TaskStatus.FAILED)
                 self._emit_finished(state)

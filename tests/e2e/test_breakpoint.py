@@ -128,6 +128,9 @@ async def test_confirmation_reject_is_terminal_without_side_effect(tmp_path):
     assert rejected.error == "confirm_rejected"
     assert repeated.status is TaskStatus.FAILED  # 终态幂等，不重复副作用
     assert email.calls == []
+    audit = await store.audit_log(task.id)
+    assert audit[-1]["decision"] == "reject"
+    assert audit[-1]["tool"] == "send_email"
     store.close()
 
 
