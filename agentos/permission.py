@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel
 
-from agentos.events import EventBus, EventType, NULL_BUS
+from agentos.events import NULL_BUS, EventBus, EventType
 from agentos.types import AgentState, PermissionLevel, Tool, new_id
 
 __all__ = ["PermissionEngine", "PolicyContext", "is_within"]

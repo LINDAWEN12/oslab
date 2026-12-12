@@ -7,7 +7,7 @@ import inspect
 from datetime import datetime, timedelta
 from typing import Any, Callable
 
-from agentos.events import EventBus, EventType, NULL_BUS
+from agentos.events import NULL_BUS, EventBus, EventType
 from agentos.types import Task, TaskResult, TaskStatus
 
 __all__ = [

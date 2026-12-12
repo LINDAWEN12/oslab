@@ -14,11 +14,11 @@ from __future__ import annotations
 
 import json
 import time
-from typing import Any, Iterable
+from typing import Any
 
 from pydantic import ValidationError
 
-from agentos.events import EventBus, EventType, NULL_BUS
+from agentos.events import NULL_BUS, EventBus, EventType
 from agentos.types import AgentState, Observation, PermissionLevel, TaskStatus, ToolCall, ToolResult
 
 __all__ = ["ToolRuntime"]

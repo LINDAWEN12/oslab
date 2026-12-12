@@ -16,7 +16,7 @@ from agentos.tools.papers import (
     SaveDraftTool,
     WriteBriefTool,
 )
-from agentos.tools.search import SearchMockTool, SearchArxivTool
+from agentos.tools.search import SearchArxivTool, SearchMockTool
 from agentos.types import PermissionLevel, Task
 
 

@@ -9,8 +9,8 @@ from datetime import date
 import httpx
 
 from agentos.config import Settings
-from agentos.types import FinishReason, LLMResponse, Task, TaskStatus, ToolCall
 from agentos.tools.send_email import SENT
+from agentos.types import FinishReason, LLMResponse, Task, TaskStatus, ToolCall
 from cli.main import _run_demo, build_system
 from panel.web import create_app
 

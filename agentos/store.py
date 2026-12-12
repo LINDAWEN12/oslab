@@ -11,14 +11,13 @@ from __future__ import annotations
 import asyncio
 import copy
 import inspect
-import json
 import sqlite3
 import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
 
-from agentos.events import EventBus, EventType, NULL_BUS
+from agentos.events import NULL_BUS, EventBus, EventType
 from agentos.storage.schema import SCHEMA_SQL
 from agentos.storage.snapshot import compute_diff, dumps, flat_view, loads, replay, unflatten
 from agentos.types import AgentState, Task, TaskStatus

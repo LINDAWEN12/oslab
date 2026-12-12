@@ -23,7 +23,6 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, Field
 
-from agentos.capability import FuncTool
 from agentos.types import PermissionLevel, ToolResult
 
 # ----------------------------------------------------------------------
