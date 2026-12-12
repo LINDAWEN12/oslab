@@ -14,6 +14,7 @@ from statistics import mean
 from typing import Any
 
 from agentos.config import PROJECT_ROOT, Settings
+from agentos.console import configure_stdio
 from agentos.tools.search import SearchArxivTool
 from agentos.types import TaskResult, TaskStatus
 from cli.main import _run_demo, build_system
@@ -296,6 +297,7 @@ async def run_experiment(samples: int, output: str | Path, source: str = "mock")
 
 
 def main() -> None:
+    configure_stdio()
     # 与 CLI 一致：--output 等相对路径以仓库根为基准
     os.chdir(PROJECT_ROOT)
     parser = argparse.ArgumentParser(description=__doc__)

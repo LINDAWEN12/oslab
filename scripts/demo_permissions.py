@@ -27,6 +27,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agentos.config import PROJECT_ROOT, Settings
+from agentos.console import configure_stdio
 from agentos.types import (
     AgentState,
     FinishReason,
@@ -236,6 +237,7 @@ async def main_async(args) -> int:
 
 
 def main() -> None:
+    configure_stdio()
     parser = argparse.ArgumentParser(description="权限三态 / 参数校验 / Confirm 演示")
     parser.add_argument(
         "--scenario",

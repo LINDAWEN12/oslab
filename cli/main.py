@@ -12,6 +12,7 @@ from typing import Any
 
 from agentos.capability import CapabilityRegistry
 from agentos.config import PROJECT_ROOT, Settings, load_settings
+from agentos.console import configure_stdio
 from agentos.events import EventBus
 from agentos.ipc import SharedState
 from agentos.memory import Memory
@@ -245,7 +246,8 @@ async def _dispatch(args: argparse.Namespace) -> int:
 
 
 def main() -> None:
-        # 统一锚定仓库根：config.yaml 里的 ./data、./workspace 等相对路径与此一致，
+    configure_stdio()  # Windows cp1252 控制台下中文输出兜底
+    # 统一锚定仓库根：config.yaml 里的 ./data、./workspace 等相对路径与此一致，
     # 因此在任意目录执行 `python -m cli ...` 行为都相同。
     os.chdir(PROJECT_ROOT)
     args = _parser().parse_args()
