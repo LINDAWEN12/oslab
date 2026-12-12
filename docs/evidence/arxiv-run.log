@@ -1,0 +1,2 @@
+{'system': 'Mini AgentOS', 'task_success_rate': 1.0, 'tool_call_success_rate': 1.0, 'average_steps': 2.6666666666666665, 'average_tokens_per_success': 74.66666666666667, 'recovery_correctness': 1.0, 'tasks': 5}
+{'system': 'Direct baseline', 'task_success_rate': 1.0, 'tool_call_success_rate': 1.0, 'average_steps': 1.0, 'average_tokens_per_success': 0.0, 'recovery_correctness': 'N/A', 'tasks': 5}
