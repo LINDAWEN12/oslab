@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from agentos.model_config import ModelConfig, OpenAICompatibleClient, TransportResponse
 from agentos.types import FinishReason, ToolCall
 

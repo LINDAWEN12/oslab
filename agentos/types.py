@@ -5,11 +5,11 @@
 
 from __future__ import annotations
 
-import uuid
 import time
-from dataclasses import dataclass, field, asdict
+import uuid
+from dataclasses import asdict, dataclass, field
 from enum import Enum
-from typing import Any, Protocol, Literal, AsyncIterator, runtime_checkable
+from typing import Any, AsyncIterator, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel
 

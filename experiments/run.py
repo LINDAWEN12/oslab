@@ -17,8 +17,8 @@ from agentos.config import PROJECT_ROOT, Settings
 from agentos.console import configure_stdio
 from agentos.tools.search import SearchArxivTool
 from agentos.types import TaskResult, TaskStatus
-from cli.main import _run_demo, build_system
 from app.paper_tracking import create_paper_tasks
+from cli.main import _run_demo, build_system
 from experiments.baseline import run_baseline
 
 

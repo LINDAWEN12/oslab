@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from agentos.events import EventBus, EventType, NULL_BUS
+from agentos.events import NULL_BUS, EventBus, EventType
 from agentos.types import (
     AgentState,
     FinishReason,
@@ -18,7 +18,6 @@ from agentos.types import (
     TaskResult,
     TaskStatus,
     ToolCall,
-    new_id,
 )
 
 __all__ = ["AgentRuntime", "RuntimeConfig"]

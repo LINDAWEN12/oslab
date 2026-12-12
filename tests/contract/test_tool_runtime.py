@@ -6,12 +6,11 @@ import json
 
 import pytest
 
-from agentos.capability import CapabilityRegistry, FuncTool
+from agentos.capability import CapabilityRegistry
 from agentos.permission import PermissionEngine, PolicyContext
 from agentos.tool_runtime import ToolRuntime
 from agentos.tools.papers import write_brief_tool
-from agentos.types import AgentState, PermissionLevel, TaskStatus, ToolCall, ToolResult
-
+from agentos.types import AgentState, PermissionLevel, TaskStatus, ToolCall
 from tests.mocks.mock_store import MockStore
 from tests.mocks.mock_tool import EchoArgs, MockTool, SideEffectArgs
 

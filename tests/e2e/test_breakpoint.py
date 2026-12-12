@@ -10,7 +10,7 @@ from agentos.permission import PermissionEngine, PolicyContext
 from agentos.runtime import AgentRuntime, RuntimeConfig
 from agentos.store import StateStore
 from agentos.tool_runtime import ToolRuntime
-from agentos.types import FinishReason, LLMResponse, Task, TaskStatus
+from agentos.types import LLMResponse, Task, TaskStatus
 from tests.mocks.mock_llm import answer, tool_call, tool_calls
 from tests.mocks.mock_tool import EchoArgs, MockTool
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from collections import deque
-from typing import Any, Iterable
+from typing import Any
 
 from agentos.memory_backends import (
     BACKEND_NAMES,

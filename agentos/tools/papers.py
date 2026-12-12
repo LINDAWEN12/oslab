@@ -15,7 +15,6 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from agentos.capability import FuncTool
 from agentos.types import PermissionLevel, ToolResult
 
 
