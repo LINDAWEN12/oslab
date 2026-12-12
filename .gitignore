@@ -29,6 +29,11 @@ venv/
 .coverage
 htmlcov/
 
+# office temp / export copies
+~$*
+*.tmp
+* - 副本.*
+
 # experiment raw outputs
 experiments/results.csv
 experiments/raw/
