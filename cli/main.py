@@ -195,9 +195,11 @@ def _parser() -> argparse.ArgumentParser:
     status.add_argument("task_id", nargs="?")
     resume = sub.add_parser("resume", help="从已有快照恢复任务")
     resume.add_argument("task_id")
+    resume.add_argument("--offline", action="store_true", help="续跑时使用离线演示模型")
     confirm = sub.add_parser("confirm", help="批准或拒绝挂起的工具调用")
     confirm.add_argument("task_id")
     confirm.add_argument("decision", choices=("approve", "reject"))
+    confirm.add_argument("--offline", action="store_true", help="续跑时使用离线演示模型")
     llm_check = sub.add_parser("llm-check", help="真实 LLM 端点冒烟检查（含 DeepSeek）")
     llm_check.add_argument("--tools", action="store_true", help="额外验证 tool_calls 解析")
     llm_check.add_argument("--json", action="store_true", help="只输出 JSON 报告")
@@ -205,7 +207,8 @@ def _parser() -> argparse.ArgumentParser:
 
 
 async def _dispatch(args: argparse.Namespace) -> int:
-    system = build_system(offline_demo=args.command == "run-demo")
+    offline = args.command == "run-demo" or bool(getattr(args, "offline", False))
+    system = build_system(offline_demo=offline)
     try:
         if args.command == "run-demo":
             return await _run_demo(system)
