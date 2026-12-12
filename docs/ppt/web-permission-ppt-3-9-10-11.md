@@ -2,6 +2,7 @@
 
 > 说明：按分工要求，本稿只交付 **文字内容 + 配图路径 + 演讲口播要点**；全册版式统一与串联由 PPT 串联负责人在收齐四人素材后处理。
 > 素材基线：`main` 分支，`pytest -q` = **124 passed**。
+> 成稿：`docs/ppt/MiniAgentOS-web-permission-PPT3-9-10-11.pptx`（4 页、16:9、可编辑，含演讲备注；构建脚本 `scripts/build_ppt_web_permission.py`）。
 
 ---
 
