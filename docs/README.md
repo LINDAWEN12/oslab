@@ -12,6 +12,9 @@
 | `docs/03-配置与目录与状态机.md` | `config.yaml`、目录结构、任务状态机与错误分类 | 全体 |
 | `docs/04-数据模型与持久化.md` | SQLite schema、快照增量编码、WAL、启动自恢复 | 陈陆源、林天问 |
 | `docs/05-事件与日志schema.md` | 事件信封与类型、面板四视图、指标采集 | 郭启涵、面板开发 |
+| `docs/10-最终报告.md` | 汇总系统设计、实现、实验与结论的最终报告 | 全体 |
+| `docs/ppt/lin-ppt-4-12.md` | PPT-4 执行循环与 PPT-12 真实模型/arXiv 证据素材 | 林天问 |
+| `docs/demo/qa-preparation.md` | I-2 答辩 Q&A 预演、答辩原则与 dry-run 清单 | 全体 |
 
 补充：
 - `docs/06-演示-runbook-实验-追溯-答辩.md`：演示脚本、对照实验、需求-模块-代码追溯矩阵、答辩 Q&A；含 DeepSeek / arXiv / Web UI / vector 四块新功能演示步骤。
