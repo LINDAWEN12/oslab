@@ -1,0 +1,20 @@
+
+====================================================================
+REC-4  权限 Confirm（send_email -> waiting_confirm -> 人工 approve/reject）
+====================================================================
+  任务: rec-confirm-1212-144233
+  状态: waiting_confirm（期望 waiting_confirm）
+  挂起调用: {"args": {"body": "", "subject": "Mini AgentOS 演示", "to": "demo@example.test"}, "call_id": "demo-send-email", "created_at": 1797057753.052001, "permission": "confirm", "step": 1, "tool": "send_email"}
+
+--- audit_log（SQLite）---
+  send_email   confirm  confirm_action
+
+  人工决策: approve
+  续跑结果: status=done, error=None
+  邮件副作用: 新增 1 条（approve=1，reject=0）
+
+--- audit_log（SQLite）---
+  send_email   confirm  confirm_action
+  send_email   confirm  confirm_action
+  send_email   approve  human confirmation
+
