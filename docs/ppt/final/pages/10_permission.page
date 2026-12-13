@@ -1,0 +1,96 @@
+pageType: content
+background:
+  type: solid
+  color: "$bg"
+notes: 40 秒口播（戴）：权限是三态——允许、确认、拒绝，不是简单的开关。判定有明确顺序：先查黑名单，比如 delete_data 直接拒绝；再查需要确认的动作，比如 send_email；文件类工具按实际落盘路径查工作区白名单，路径在名单外直接拒；网络类查域名白名单，支持子域匹配，防止 evil-arxiv.org 这种伪装域名混进来。确认挂起的任务落库，批准后幂等只执行一次，拒绝则零副作用失败。所有决策包括人工批准和拒绝都写审计日志。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "02 · 内核设计"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 720, 38]
+    content: {style: "$title", text: 权限校验：ALLOW / CONFIRM / DENY 三态}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: order-head
+    elementType: text
+    bounds: [48, 108, 380, 18]
+    content: {fontSize: 13, color: "$ink", bold: true, text: 判定顺序（短路返回）}
+  - elementId: order-body
+    elementType: text
+    bounds: [48, 130, 380, 172]
+    content:
+      fontSize: 11.5
+      color: "$ink"
+      lineHeight: 1.42
+      text: |
+        <p>1. deny_actions 命中（如 delete_data）→ DENY</p>
+        <p>2. confirm_actions 命中（如 send_email）→ CONFIRM</p>
+        <p>3. 文件类按实际落盘路径查 workspace_allowlist，名单外 → DENY</p>
+        <p>4. 网络类按域名白名单，支持子域、防伪装域名</p>
+        <p>5. 工具自身声明的默认级别</p>
+        <p>6. 其余 → ALLOW</p>
+  - elementId: confirm-head
+    elementType: text
+    bounds: [48, 312, 380, 18]
+    content: {fontSize: 13, color: "$ink", bold: true, text: CONFIRM 挂起与恢复}
+  - elementId: confirm-body
+    elementType: text
+    bounds: [48, 334, 380, 82]
+    content:
+      fontSize: 11.5
+      color: "$ink"
+      lineHeight: 1.42
+      text: |
+        <p><span style="color:$gray;">pending_confirm 落库，任务置 WAITING_CONFIRM；approve 幂等仅执行一次，reject → FAILED(confirm_rejected) 零副作用。</span></p>
+  - elementId: audit-head
+    elementType: text
+    bounds: [48, 424, 380, 18]
+    content: {fontSize: 13, color: "$ink", bold: true, text: 审计留痕}
+  - elementId: audit-body
+    elementType: text
+    bounds: [48, 446, 380, 50]
+    content:
+      fontSize: 11.5
+      color: "$ink"
+      lineHeight: 1.42
+      text: |
+        <p><span style="color:$gray;">audit_log(tool, args, decision, reason, ts) + permission.decision 事件；approve / reject 同样留痕。</span></p>
+  - elementId: rec3
+    elementType: image
+    bounds: [450, 108, 470, 240]
+    src: media/rec3.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: rec3-caption
+    elementType: text
+    bounds: [450, 352, 470, 14]
+    content: {style: "$caption", align: [center, top], text: "REC-3　白名单外写入被 DENY，audit_log 同步留痕"}
+  - elementId: rec4
+    elementType: image
+    bounds: [528, 372, 314, 122]
+    src: media/rec4.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: rec4-caption
+    elementType: text
+    bounds: [450, 496, 470, 14]
+    content: {style: "$caption", align: [center, top], text: "REC-4　Confirm 挂起 → approve 幂等 / reject 零副作用"}
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [48, 512, 864, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer-left
+    elementType: text
+    bounds: [48, 518, 300, 14]
+    content: {style: "$caption", text: Mini AgentOS · OS 实验课答辩}
+  - elementId: footer-page
+    elementType: text
+    bounds: [856, 518, 56, 14]
+    content: {style: "$caption", align: [right, top], text: 10 / 15}

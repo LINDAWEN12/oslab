@@ -1,0 +1,63 @@
+version: v2
+title: Mini AgentOS 课程答辩
+size: [960, 540]
+theme:
+  colors:
+    primary: "#355C52"
+    accent: "#B66A3C"
+    bg: "#F7F5F0"
+    ink: "#23282B"
+    gray: "#6B7280"
+    line: "#C9C4B8"
+  textStyles:
+    kicker:
+      fontSize: 11
+      color: "$gray"
+      letterSpacing: 2
+      bold: true
+    title:
+      fontSize: 27
+      color: "$ink"
+      bold: true
+    body:
+      fontSize: 14
+      color: "$ink"
+      lineHeight: 1.45
+    small:
+      fontSize: 11.5
+      color: "$gray"
+      lineHeight: 1.35
+    caption:
+      fontSize: 10
+      color: "$gray"
+  tableStyles:
+    default:
+      cellStyle:
+        fontSize: 12
+        color: "$ink"
+        align: [left, middle]
+        border: {style: solid, width: 1, color: "#C9C4B8"}
+      firstRowStyle:
+        fill: {type: solid, color: "$primary"}
+        color: "#FFFFFF"
+        bold: true
+        fontSize: 12
+      bodyStyles:
+        - fill: {type: solid, color: "#FFFFFF"}
+        - fill: {type: solid, color: "#F1EEE6"}
+pages:
+  - pages/01_cover.page
+  - pages/02_background.page
+  - pages/03_arch.page
+  - pages/04_runtime.page
+  - pages/05_store.page
+  - pages/06_memory.page
+  - pages/07_scheduler.page
+  - pages/08_ipc.page
+  - pages/09_toolruntime.page
+  - pages/10_permission.page
+  - pages/11_webui.page
+  - pages/12_real.page
+  - pages/13_experiment.page
+  - pages/14_demo.page
+  - pages/15_summary.page

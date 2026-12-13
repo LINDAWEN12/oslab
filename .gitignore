@@ -41,4 +41,8 @@ experiments/*.sqlite
 experiments/agentos-reports/
 experiments/baseline-reports/
 
+# local scratch / raw recordings (原片不入库，只交合成后的 docs/demo/demo.mp4)
+.scratch/
+rec-*.mp4
+
 

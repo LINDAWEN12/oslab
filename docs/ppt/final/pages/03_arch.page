@@ -1,0 +1,66 @@
+pageType: content
+background:
+  type: solid
+  color: "$bg"
+notes: 30 秒口播（戴）：最上面是用户和 Agent 接触的接口，中间是九个内核模块，下面落 SQLite 和外部服务。和传统 OS 对照：Runtime 相当于进程执行，Scheduler 相当于 CPU 调度，Memory 相当于内存管理，Tool Runtime 相当于系统调用，Permission 相当于访问控制，IPC 就是进程间通信。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "02 · 内核设计"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 720, 38]
+    content: {style: "$title", text: 系统架构：OS 概念的 Agent 化映射}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: layers
+    elementType: text
+    bounds: [48, 112, 330, 300]
+    content:
+      fontSize: 12.5
+      color: "$ink"
+      lineHeight: 1.5
+      text: |
+        <p><strong>交互层</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">CLI（submit / status / confirm / resume）、Web UI 四视图、只读面板、守护进程</span></p>
+        <p style="margin-top:10px"><strong>应用层</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">Collector → Reader → Writer，经 SharedState 的 papers / draft 传递语义对象</span></p>
+        <p style="margin-top:10px"><strong>内核层（9 大模块）</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">Runtime、Scheduler、IPC、Capability Registry、Tool Runtime、Permission、StateStore、Memory、ModelConfig；EventBus 横切全部</span></p>
+        <p style="margin-top:10px"><strong>基础层</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">SQLite（WAL，7 张核心表 + events）、workspace 文件系统、LLM API / arXiv（可离线降级）</span></p>
+  - elementId: notes
+    elementType: text
+    bounds: [48, 424, 330, 70]
+    content:
+      style: "$small"
+      text: |
+        <p><strong>边界清晰</strong>：应用层只经 Runtime 提交任务；工具调用统一走 Tool Runtime。</p>
+        <p><strong>可替换</strong>：模型为 OpenAI-compatible 接口；记忆后端 4 种可插拔。</p>
+  - elementId: fig
+    elementType: image
+    bounds: [400, 106, 520, 318]
+    src: media/fig5-arch.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: fig-caption
+    elementType: text
+    bounds: [400, 430, 520, 16]
+    content: {style: "$caption", align: [center, top], text: "FIG-5　系统分层架构（交互 / 应用 / 内核 / 基础）"}
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [48, 512, 864, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer-left
+    elementType: text
+    bounds: [48, 518, 300, 14]
+    content: {style: "$caption", text: Mini AgentOS · OS 实验课答辩}
+  - elementId: footer-page
+    elementType: text
+    bounds: [856, 518, 56, 14]
+    content: {style: "$caption", align: [right, top], text: 03 / 15}

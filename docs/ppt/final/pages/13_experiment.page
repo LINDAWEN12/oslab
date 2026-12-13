@@ -1,0 +1,110 @@
+pageType: content
+background:
+  type: solid
+  color: "$bg"
+notes: 40 秒口播（陈）：对照实验的基线是一个硬编码脚本——没有 LLM、没有记忆、没有状态存储。任务成功率和工具成功率两边打平，因为 Mock 环境下脚本也不会失败。差异在质量维度：基线每任务 0 token，但断点续跑恢复正确率是 N/A，因为它根本没有状态可恢复。我们用平均 2.67 步、74.7 tokens 的可控开销，换到多 Agent 协作、参数校验、权限审计和 100% 的恢复能力。实验数据 Mock 20 样本加真实 arXiv 5 样本，首次抓取落缓存，断网可复算。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "04 · 真实性与实验"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 720, 38]
+    content: {style: "$title", text: 对照实验：与硬编码基线的五指标对比}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: metrics-table
+    elementType: table
+    bounds: [48, 108, 430, 232]
+    columnWidths: [0.40, 0.30, 0.30]
+    rowHeights: [0.17, 0.166, 0.166, 0.166, 0.166, 0.166]
+    style: "$default"
+    rows:
+      - - text: 指标
+        - text: Mini AgentOS
+        - text: 硬编码基线
+      - - text: 任务成功率
+        - text: 100%
+        - text: 100%
+      - - text: 工具调用成功率
+        - text: 100%
+        - text: 100%
+      - - text: 平均步数
+        - text: "2.67"
+        - text: "1.00"
+      - - text: 每成功任务平均 token
+        - text: "74.7"
+        - text: 0（无 LLM）
+      - - text: 断点续跑恢复正确率
+          bold: true
+          color: "$primary"
+        - text: 100%
+          bold: true
+          color: "$primary"
+        - text: N/A（0%）
+          bold: true
+          color: "$primary"
+  - elementId: setup-note
+    elementType: text
+    bounds: [48, 350, 430, 36]
+    content:
+      style: "$small"
+      text: |
+        <p>实验设置：Mock n=20 + 真实 arXiv n=5；首次抓取落 arxiv-cache/，断网可复算。</p>
+  - elementId: concl-bar
+    elementType: shape
+    bounds: [48, 398, 3, 84]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: conclusion
+    elementType: text
+    bounds: [62, 396, 416, 90]
+    content:
+      fontSize: 12.5
+      color: "$ink"
+      lineHeight: 1.45
+      text: |
+        <p><strong>结论</strong>：以平均 2.67 步、74.7 tokens 的可控开销，换取多 Agent 协作、参数校验、权限审计与 100% 断点续跑可靠性。</p>
+  - elementId: fig4
+    elementType: image
+    bounds: [510, 108, 402, 253]
+    src: media/fig4-recovery.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: fig4-caption
+    elementType: text
+    bounds: [510, 366, 402, 14]
+    content: {style: "$caption", align: [center, top], text: "FIG-4　断点续跑恢复正确率对照"}
+  - elementId: fig1
+    elementType: image
+    bounds: [510, 392, 142, 88]
+    src: media/fig1-success.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: fig3
+    elementType: image
+    bounds: [664, 392, 168, 88]
+    src: media/fig3-steps-token.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: figs-caption
+    elementType: text
+    bounds: [510, 484, 402, 14]
+    content: {style: "$caption", align: [center, top], text: "FIG-1　成功率对照　｜　FIG-3　步数与 token（全图见报告 §4）"}
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [48, 512, 864, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer-left
+    elementType: text
+    bounds: [48, 518, 300, 14]
+    content: {style: "$caption", text: Mini AgentOS · OS 实验课答辩}
+  - elementId: footer-page
+    elementType: text
+    bounds: [856, 518, 56, 14]
+    content: {style: "$caption", align: [right, top], text: 13 / 15}

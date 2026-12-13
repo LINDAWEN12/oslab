@@ -1,0 +1,73 @@
+pageType: content
+background:
+  type: solid
+  color: "$bg"
+notes: 40 秒口播（戴）：每次工具调用固定走四步中间件。第一步参数校验，用每个工具的 args_model 直接校验 JSON，失败返回 invalid_args，零副作用。第二步权限检查，三态判定，下一页展开。第三步真正调用，工具内部抛错统一归一成 tool_error。第四步把结果标准化成 Observation。关键设计是单一来源：给模型的 OpenAI schema 就是从同一个 args_model 导出的，模型所见即运行时所校验，不会漂移。pending 会短路后续调用，等批准再继续。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "02 · 内核设计"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 720, 38]
+    content: {style: "$title", text: 工具运行时：固定四步中间件}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: steps
+    elementType: text
+    bounds: [48, 108, 400, 300]
+    content:
+      fontSize: 12
+      color: "$ink"
+      lineHeight: 1.45
+      text: |
+        <p><strong>① 参数校验</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">args_model.model_validate_json；失败返回 invalid_args、零副作用；工具不存在 → unknown_tool</span></p>
+        <p style="margin-top:8px"><strong>② 权限检查</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">ALLOW / CONFIRM / DENY 三态判定（见 P10）</span></p>
+        <p style="margin-top:8px"><strong>③ 调用工具</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">工具内部抛错统一归一为 tool_error，不炸 Agent 循环</span></p>
+        <p style="margin-top:8px"><strong>④ 标准化 Observation</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">kind = tool_result / error / denied / pending</span></p>
+  - elementId: extras
+    elementType: text
+    bounds: [48, 414, 400, 84]
+    content:
+      style: "$small"
+      text: |
+        <p><strong>单一来源</strong>：openai_schemas 由同一 args_model 导出，模型所见＝运行时所校验。</p>
+        <p style="margin-top:4px"><strong>短路语义</strong>：一步 pending 即暂停后续 call，批准后再续。</p>
+  - elementId: fig
+    elementType: image
+    bounds: [480, 108, 432, 285]
+    src: media/fig7-permission.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: fig-caption
+    elementType: text
+    bounds: [480, 399, 432, 14]
+    content: {style: "$caption", align: [center, top], text: "FIG-7　工具调用与权限决策流程"}
+  - elementId: errcodes
+    elementType: text
+    bounds: [480, 428, 432, 56]
+    content:
+      style: "$small"
+      text: |
+        <p><strong>错误码全集</strong>：unknown_tool ｜ invalid_args ｜ denied ｜ pending ｜ tool_error——模型可据此自我纠错重试。</p>
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [48, 512, 864, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer-left
+    elementType: text
+    bounds: [48, 518, 300, 14]
+    content: {style: "$caption", text: Mini AgentOS · OS 实验课答辩}
+  - elementId: footer-page
+    elementType: text
+    bounds: [856, 518, 56, 14]
+    content: {style: "$caption", align: [right, top], text: 09 / 15}

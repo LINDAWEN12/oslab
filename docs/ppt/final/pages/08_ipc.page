@@ -1,0 +1,156 @@
+pageType: content
+background:
+  type: solid
+  color: "$bg"
+notes: 40 秒口播（郭）：协作的设计原则一句话——数据走共享状态，信号走依赖触发。Collector 把论文写进 SharedState，Reader 读论文池、写草稿，Writer 读草稿产出简报；SharedState 用 BEGIN IMMEDIATE 事务保证读-改-写原子，append 带 unique_key 去重。MessageBus 实现了完整的发布订阅语义，有界队列背压、消息持久化保序，契约测试验证了不丢、不乱序、并发无竞态；但要说明，当前演示链路没有接入总线，走的是 SharedState 加依赖触发，总线接入是我们的改进点之一。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "03 · 调度与协作"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 760, 38]
+    content: {style: "$title", text: 协作通信：数据走共享状态，信号走依赖触发}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: box-collector
+    elementType: shape
+    bounds: [80, 130, 180, 54]
+    shapeName: rect
+    fill: {type: solid, color: "#E4EBE8"}
+    border: {style: solid, width: 1, color: "$primary"}
+  - elementId: box-collector-text
+    elementType: text
+    bounds: [80, 130, 180, 54]
+    content: {fontSize: 13, color: "$primary", bold: true, align: [center, middle], text: Collector 抓论文}
+  - elementId: arrow1
+    elementType: line
+    bounds: [264, 151, 122, 12]
+    viewBox: [122, 12]
+    points: "0,6 122,6"
+    curve: sharp
+    arrow: [null, stealth]
+    border: {style: solid, width: 2, color: "$gray"}
+  - elementId: box-reader
+    elementType: shape
+    bounds: [390, 130, 180, 54]
+    shapeName: rect
+    fill: {type: solid, color: "#E4EBE8"}
+    border: {style: solid, width: 1, color: "$primary"}
+  - elementId: box-reader-text
+    elementType: text
+    bounds: [390, 130, 180, 54]
+    content: {fontSize: 13, color: "$primary", bold: true, align: [center, middle], text: Reader 筛选摘要}
+  - elementId: arrow2
+    elementType: line
+    bounds: [574, 151, 122, 12]
+    viewBox: [122, 12]
+    points: "0,6 122,6"
+    curve: sharp
+    arrow: [null, stealth]
+    border: {style: solid, width: 2, color: "$gray"}
+  - elementId: box-writer
+    elementType: shape
+    bounds: [700, 130, 180, 54]
+    shapeName: rect
+    fill: {type: solid, color: "#E4EBE8"}
+    border: {style: solid, width: 1, color: "$primary"}
+  - elementId: box-writer-text
+    elementType: text
+    bounds: [700, 130, 180, 54]
+    content: {fontSize: 13, color: "$primary", bold: true, align: [center, middle], text: Writer 生成简报}
+  - elementId: v-arrow1
+    elementType: line
+    bounds: [164, 188, 12, 66]
+    viewBox: [12, 66]
+    points: "6,0 6,66"
+    curve: sharp
+    arrow: [null, stealth]
+    border: {style: solid, width: 2, color: "$gray"}
+  - elementId: v-arrow2
+    elementType: line
+    bounds: [474, 188, 12, 66]
+    viewBox: [12, 66]
+    points: "6,0 6,33 6,66"
+    curve: sharp
+    arrow: [stealth, stealth]
+    border: {style: solid, width: 2, color: "$gray"}
+  - elementId: v-arrow3
+    elementType: line
+    bounds: [784, 188, 12, 66]
+    viewBox: [12, 66]
+    points: "6,66 6,0"
+    curve: sharp
+    arrow: [null, stealth]
+    border: {style: solid, width: 2, color: "$gray"}
+  - elementId: shared-bar
+    elementType: shape
+    bounds: [180, 258, 600, 46]
+    shapeName: rect
+    fill: {type: solid, color: "#F4E8DC"}
+    border: {style: solid, width: 1, color: "$accent"}
+  - elementId: shared-bar-text
+    elementType: text
+    bounds: [180, 258, 600, 46]
+    content:
+      fontSize: 11.5
+      color: "$ink"
+      align: [center, middle]
+      text: |
+        <p><strong>SharedState（SQLite KV）</strong>　BEGIN IMMEDIATE 原子读-改-写 · append unique_key 去重</p>
+  - elementId: bus-head
+    elementType: text
+    bounds: [48, 328, 420, 20]
+    content: {fontSize: 13, color: "$ink", bold: true, text: MessageBus（发布订阅）}
+  - elementId: bus-body
+    elementType: text
+    bounds: [48, 350, 420, 116]
+    content:
+      fontSize: 11.5
+      color: "$ink"
+      lineHeight: 1.4
+      text: |
+        <p><span style="color:$gray;">订阅者有界队列（容量 128）背压；消息持久化保序，崩溃不丢</span></p>
+        <p style="margin-top:5px"><span style="color:$gray;">契约测试：不丢、不乱序、并发无竞态</span></p>
+        <p style="margin-top:5px"><span style="color:$accent;">口径说明：当前未接入演示链路（仅测试覆盖），链路走 SharedState + 依赖触发</span></p>
+  - elementId: ss-head
+    elementType: text
+    bounds: [492, 328, 420, 20]
+    content: {fontSize: 13, color: "$ink", bold: true, text: SharedState（共享状态）}
+  - elementId: ss-body
+    elementType: text
+    bounds: [492, 350, 420, 116]
+    content:
+      fontSize: 11.5
+      color: "$ink"
+      lineHeight: 1.4
+      text: |
+        <p><span style="color:$gray;">kv_update 以 BEGIN IMMEDIATE 保证读-改-写原子，并发无竞态</span></p>
+        <p style="margin-top:5px"><span style="color:$gray;">append 按 unique_key 去重，论文不重复入池</span></p>
+        <p style="margin-top:5px"><span style="color:$gray;">承载 papers 论文池与 draft 草稿的跨 Agent 传递</span></p>
+  - elementId: conclusion
+    elementType: text
+    bounds: [48, 478, 864, 20]
+    content:
+      fontSize: 13
+      color: "$ink"
+      bold: true
+      align: [center, top]
+      text: 设计原则：数据走共享状态，信号走依赖触发
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [48, 512, 864, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer-left
+    elementType: text
+    bounds: [48, 518, 300, 14]
+    content: {style: "$caption", text: Mini AgentOS · OS 实验课答辩}
+  - elementId: footer-page
+    elementType: text
+    bounds: [856, 518, 56, 14]
+    content: {style: "$caption", align: [right, top], text: 08 / 15}

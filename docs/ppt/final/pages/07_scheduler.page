@@ -1,0 +1,73 @@
+pageType: content
+background:
+  type: solid
+  color: "$bg"
+notes: 40 秒口播（郭）：调度器支持三种触发器：cron 定时、事件订阅、依赖触发。依赖触发是回调通知不是轮询，前序任务完成时 notify_completed 直接激活后继，没有空转。任务入队就落 SQLite，重启不丢，启动时 recoverable_tasks 自动恢复。并发用信号量限制 4 个，防止资源竞争。不同任务可以路由到不同的 agent_profile 角色配置。右图是 run-demo 实际输出，能看到 Collector 完成后 Reader、Writer 依次被激活。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "03 · 调度与协作"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 720, 38]
+    content: {style: "$title", text: 任务调度：三种触发器 + 队列持久化}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: trigger-head
+    elementType: text
+    bounds: [48, 108, 420, 20]
+    content: {fontSize: 14, color: "$ink", bold: true, text: 三种触发器}
+  - elementId: trigger-body
+    elementType: text
+    bounds: [48, 132, 420, 152]
+    content:
+      fontSize: 12
+      color: "$ink"
+      lineHeight: 1.45
+      text: |
+        <p><strong>Timer</strong>　<span style="color:$gray;">自研五段 cron 解析，支持 * , - /，默认每日 8 点</span></p>
+        <p style="margin-top:6px"><strong>Event</strong>　<span style="color:$gray;">订阅 MessageBus topic，事件到达即触发</span></p>
+        <p style="margin-top:6px"><strong>Dependency</strong>　<span style="color:$gray;">前序全部 DONE 才激活；回调 notify_completed 非轮询，零空转</span></p>
+  - elementId: queue-head
+    elementType: text
+    bounds: [48, 296, 420, 20]
+    content: {fontSize: 14, color: "$ink", bold: true, text: 队列与并发}
+  - elementId: queue-body
+    elementType: text
+    bounds: [48, 320, 420, 170]
+    content:
+      fontSize: 12
+      color: "$ink"
+      lineHeight: 1.45
+      text: |
+        <p>任务入队即落 SQLite tasks 表，重启不丢；启动时 recoverable_tasks 自动恢复</p>
+        <p style="margin-top:6px">Semaphore 限制 max_concurrency=4，防资源竞争</p>
+        <p style="margin-top:6px">agent_profile 角色路由：不同任务走不同模型 / 工具配置</p>
+        <p style="margin-top:6px">activate_dependents 拓扑链式激活 Collector→Reader→Writer</p>
+  - elementId: fig
+    elementType: image
+    bounds: [500, 120, 412, 232]
+    src: media/rec1-terminal.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: fig-caption
+    elementType: text
+    bounds: [500, 358, 412, 14]
+    content: {style: "$caption", align: [center, top], text: "REC-1　run-demo 实际输出：依赖链依次激活"}
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [48, 512, 864, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer-left
+    elementType: text
+    bounds: [48, 518, 300, 14]
+    content: {style: "$caption", text: Mini AgentOS · OS 实验课答辩}
+  - elementId: footer-page
+    elementType: text
+    bounds: [856, 518, 56, 14]
+    content: {style: "$caption", align: [right, top], text: 07 / 15}

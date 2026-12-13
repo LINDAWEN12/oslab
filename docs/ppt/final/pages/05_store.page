@@ -1,0 +1,73 @@
+pageType: content
+background:
+  type: solid
+  color: "$bg"
+notes: 40 秒口播（陈）：为什么把状态存储做成独立模块？因为断点续跑是全系统的地基，调度、执行、确认挂起都靠它。实现上 SQLite 开 WAL，单连接加异步锁串行化写入，异步代码用 asyncio.to_thread 避免阻塞事件循环。快照是基线全量加每步增量 diff，恢复时回放。两类恢复路径：崩溃后 restored=true 从第 k+1 步继续；等待确认的挂起任务跨重启批准或拒绝，幂等只执行一次。实测恢复正确率 100%。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "02 · 内核设计"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 720, 38]
+    content: {style: "$title", text: 状态存储：断点续跑是全系统的地基}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: body
+    elementType: text
+    bounds: [48, 112, 440, 380]
+    content:
+      fontSize: 12.5
+      color: "$ink"
+      lineHeight: 1.45
+      text: |
+        <p><strong>为什么是独立模块</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">调度、执行、Confirm 挂起恢复全部建立在状态存储之上；它一错，上层全错。</span></p>
+        <p style="margin-top:10px"><strong>并发与事务</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">SQLite 开 WAL；单连接 + 异步锁串行化写入；asyncio.to_thread 避免阻塞事件循环。</span></p>
+        <p style="margin-top:10px"><strong>快照模型</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">基线全量快照 + 每步增量 diff，恢复时按序回放，存储开销与恢复速度兼顾。</span></p>
+        <p style="margin-top:10px"><strong>两类恢复路径</strong></p>
+        <p><span style="font-size:11.5px; color:$gray;">① 崩溃后 restored=true、from_step=k，从第 k+1 步继续执行；② WAITING_CONFIRM 任务跨重启 approve / reject，幂等续跑、仅执行一次。</span></p>
+  - elementId: bignum
+    elementType: text
+    bounds: [516, 108, 396, 56]
+    content:
+      fontSize: 44
+      color: "$primary"
+      bold: true
+      text: "100%"
+  - elementId: bignum-label
+    elementType: text
+    bounds: [516, 168, 396, 34]
+    content:
+      style: "$small"
+      text: |
+        <p>断点续跑恢复正确率（Mock 20/20 · arXiv 5/5）；无状态硬编码基线为 N/A（0%）</p>
+  - elementId: fig
+    elementType: image
+    bounds: [516, 214, 396, 250]
+    src: media/fig4-recovery.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: fig-caption
+    elementType: text
+    bounds: [516, 470, 396, 14]
+    content: {style: "$caption", align: [center, top], text: "FIG-4　断点续跑恢复正确率对照"}
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [48, 512, 864, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer-left
+    elementType: text
+    bounds: [48, 518, 300, 14]
+    content: {style: "$caption", text: Mini AgentOS · OS 实验课答辩}
+  - elementId: footer-page
+    elementType: text
+    bounds: [856, 518, 56, 14]
+    content: {style: "$caption", align: [right, top], text: 05 / 15}

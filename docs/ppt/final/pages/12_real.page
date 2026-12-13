@@ -1,0 +1,79 @@
+pageType: content
+background:
+  type: solid
+  color: "$bg"
+notes: 40 秒口播（林）：真实性靠一道开关切换，不是另一套代码。llm-check 对真实 DeepSeek 端点三项全过：配置、对话、工具调用——返回内容"二"、usage 73/104、tool_calls 真的回了 echo("ping")，截图里 Key 做了脱敏。arXiv 实验抓真实 cs.CR 论文五样本，成功率、工具成功率、恢复正确率三率 1.0，均值 2.67 步、74.67 tokens。真实端到端任务跑 6 步、4 万 tokens，产出 12 月 10 号当天的真实简报，审计日志 5 条全 allow，说明权限在真实模型下依然生效。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "04 · 真实性与实验"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 760, 38]
+    content: {style: "$title", text: 真实模型 + 真实数据：一道开关切换}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: img-llm
+    elementType: image
+    bounds: [48, 108, 420, 193]
+    src: media/llm-check.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: img-llm-caption
+    elementType: text
+    bounds: [48, 305, 420, 14]
+    content: {style: "$caption", align: [center, top], text: "真实端点 llm-check 三 PASS（config / chat / tools）"}
+  - elementId: img-arxiv
+    elementType: image
+    bounds: [492, 108, 420, 127]
+    src: media/arxiv-run.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: img-arxiv-caption
+    elementType: text
+    bounds: [492, 239, 420, 14]
+    content: {style: "$caption", align: [center, top], text: "真实 arXiv cs.CR 五样本：三率 1.0"}
+  - elementId: facts
+    elementType: text
+    bounds: [48, 336, 864, 74]
+    content:
+      fontSize: 11.5
+      color: "$ink"
+      lineHeight: 1.45
+      text: |
+        <p><strong>llm-check 实测</strong>　<span style="color:$gray;">content='二'；usage={prompt:73, completion:104}；tool_calls=[echo("ping")]；Key 脱敏 sk-w***UdVg</span></p>
+        <p style="margin-top:4px"><strong>arXiv 实测</strong>　<span style="color:$gray;">5 样本均值 2.67 步、74.67 tokens、断点续跑恢复正确率 1.0</span></p>
+        <p style="margin-top:4px"><strong>真实端到端</strong>　<span style="color:$gray;">6 步、40,385 tokens，产出 2026-12-10 真实简报；audit_log 5 条全 allow——真实模型下权限仍生效</span></p>
+  - elementId: cmd-bg
+    elementType: shape
+    bounds: [48, 424, 864, 72]
+    shapeName: rect
+    fill: {type: solid, color: "#F1EEE6"}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: cmd-text
+    elementType: text
+    bounds: [64, 432, 832, 58]
+    content:
+      fontSize: 12
+      color: "$ink"
+      lineHeight: 1.5
+      text: |
+        <p><strong>一道开关（三条命令复现）</strong></p>
+        <p><span style="color:$gray;">python -m cli llm-check --tools　｜　python -m experiments.run --samples 5 --source arxiv　｜　$env:AGENTOS_USE_ARXIV = "1"; python -m cli submit "&lt;论文跟踪目标&gt;"</span></p>
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [48, 512, 864, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer-left
+    elementType: text
+    bounds: [48, 518, 300, 14]
+    content: {style: "$caption", text: Mini AgentOS · OS 实验课答辩}
+  - elementId: footer-page
+    elementType: text
+    bounds: [856, 518, 56, 14]
+    content: {style: "$caption", align: [right, top], text: 12 / 15}

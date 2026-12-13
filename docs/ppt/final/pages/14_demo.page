@@ -1,0 +1,80 @@
+pageType: content
+background:
+  type: solid
+  color: "$bg"
+notes: 30 秒口播（郭）：现场演示按一页纸脚本走五步：run-demo 看依赖链激活，面板看四视图，断点续跑看 restored=true，Confirm 挂起恢复看批准幂等，最后看产出的简报文件。REC-1 到 REC-6 六段录屏已经录好并合成 demo.mp4，嵌入这一页；如果现场环境异常，直接放视频兜底，演示不会开天窗。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "05 · 演示与总结"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 720, 38]
+    content: {style: "$title", text: 演示回放：端到端流水线实跑}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: video-slot
+    elementType: shape
+    bounds: [48, 110, 500, 300]
+    shapeName: rect
+    fill: {type: solid, color: "#EAEAE8"}
+    border: {style: dash, width: 1, color: "$gray"}
+  - elementId: video-icon
+    elementType: icon
+    bounds: [274, 200, 48, 48]
+    iconName: "fas:play"
+    fill: {type: solid, color: "$primary"}
+  - elementId: video-label
+    elementType: text
+    bounds: [48, 258, 500, 24]
+    content: {fontSize: 14, color: "$ink", bold: true, align: [center, top], text: "demo.mp4 · 约 6 分钟"}
+  - elementId: video-note
+    elementType: text
+    bounds: [48, 286, 500, 36]
+    content: {style: "$small", align: [center, top], text: "（演示前嵌入 docs/demo/demo.mp4；现场异常时播放兜底）"}
+  - elementId: order-text
+    elementType: text
+    bounds: [48, 426, 500, 70]
+    content:
+      fontSize: 12
+      color: "$ink"
+      lineHeight: 1.45
+      text: |
+        <p><strong>现场演示顺序</strong>：run-demo → 面板四视图 → 断点续跑 → Confirm 挂起恢复 → 简报产物（对应一页纸脚本 docs/demo/one-page-script.md）</p>
+  - elementId: rec2
+    elementType: image
+    bounds: [580, 108, 340, 191]
+    src: media/rec2-terminal.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: rec2-caption
+    elementType: text
+    bounds: [580, 303, 340, 14]
+    content: {style: "$caption", align: [center, top], text: "断点续跑：restored=true, from_step=1"}
+  - elementId: rec4
+    elementType: image
+    bounds: [580, 330, 340, 141]
+    src: media/rec4.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: rec4-caption
+    elementType: text
+    bounds: [580, 475, 340, 14]
+    content: {style: "$caption", align: [center, top], text: "权限 Confirm：approve 幂等 / reject 零副作用"}
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [48, 512, 864, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer-left
+    elementType: text
+    bounds: [48, 518, 300, 14]
+    content: {style: "$caption", text: Mini AgentOS · OS 实验课答辩}
+  - elementId: footer-page
+    elementType: text
+    bounds: [856, 518, 56, 14]
+    content: {style: "$caption", align: [right, top], text: 14 / 15}

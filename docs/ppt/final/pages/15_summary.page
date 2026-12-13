@@ -1,0 +1,85 @@
+pageType: final
+background:
+  type: solid
+  color: "$bg"
+notes: 40 秒口播（郭）：总结一下。九大内核模块全部落地，不是 Demo 缝合；124 项测试全绿，CI 覆盖 Ubuntu 和 Windows 两个系统、Python 3.11/3.12 两个版本；断点续跑恢复正确率实测 100%；AI 增强四块——真实模型、真实数据、向量记忆、Web 控制台——全部兑现。局限我们也清楚：单机单进程、总线还没接入主链路、权限是静态配置、token 是启发式估算、快照缺清理策略，五条都有明确的改进方向。右边是四个人的分工。我的汇报到此结束，谢谢各位老师，请提问。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "05 · 演示与总结"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 720, 38]
+    content: {style: "$title", text: 总结：成果、局限与分工}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: ach-head
+    elementType: text
+    bounds: [48, 106, 470, 20]
+    content: {fontSize: 14, color: "$primary", bold: true, text: 成果}
+  - elementId: ach-body
+    elementType: text
+    bounds: [48, 130, 470, 112]
+    content:
+      fontSize: 12
+      color: "$ink"
+      lineHeight: 1.45
+      text: |
+        <p>九大内核模块全部落地，端到端流水线真实可跑</p>
+        <p>124 项测试全绿；CI 覆盖 Ubuntu + Windows × py3.11 / 3.12</p>
+        <p>断点续跑恢复正确率实测 100%（Mock 20/20 · arXiv 5/5）</p>
+        <p>AI 增强四块兑现：DeepSeek 真机联调 / arXiv 真实数据 / 向量记忆 / Web 控制台</p>
+  - elementId: lim-head
+    elementType: text
+    bounds: [48, 254, 470, 20]
+    content: {fontSize: 14, color: "$accent", bold: true, text: 局限与改进方向}
+  - elementId: lim-body
+    elementType: text
+    bounds: [48, 278, 470, 180]
+    content:
+      fontSize: 11.5
+      color: "$ink"
+      lineHeight: 1.42
+      text: |
+        <p><span style="color:$gray;">单机单进程 → 分布式任务队列</span></p>
+        <p><span style="color:$gray;">MessageBus 未接入主链路 → 事件驱动双通道</span></p>
+        <p><span style="color:$gray;">权限静态配置 → RBAC + 热加载</span></p>
+        <p><span style="color:$gray;">token 启发式估算 → 官方 tokenizer</span></p>
+        <p><span style="color:$gray;">快照无清理策略 → 保留窗口 + 压缩归档</span></p>
+  - elementId: team-table
+    elementType: table
+    bounds: [540, 108, 372, 300]
+    columnWidths: [0.26, 0.74]
+    rowHeights: [0.2, 0.2, 0.2, 0.2, 0.2]
+    style: "$default"
+    rows:
+      - - text: 成员
+        - text: 分工
+      - - text: 林天问
+        - text: 执行管理 + 模型接入；Git 收口 / 真机联调 / 统稿
+      - - text: 郭启涵
+        - text: 调度 + IPC；录屏成片 / PPT 串联 / 演示脚本
+      - - text: 戴安信
+        - text: 工具 + 权限；Web UI / 示意图
+      - - text: 陈陆源
+        - text: 状态存储 + 记忆；实验数据与图表
+  - elementId: team-note
+    elementType: text
+    bounds: [540, 418, 372, 36]
+    content:
+      style: "$small"
+      text: |
+        <p>仓库：github.com/LINDAWEN12/oslab；文档 01–11 齐全，演示 runbook 可复现。</p>
+  - elementId: end-band
+    elementType: shape
+    bounds: [0, 470, 960, 70]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: end-text
+    elementType: text
+    bounds: [0, 470, 960, 70]
+    content: {fontSize: 20, color: "#FFFFFF", bold: true, align: [center, middle], text: 谢谢聆听 · 请各位老师提问}

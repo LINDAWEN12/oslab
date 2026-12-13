@@ -1,0 +1,97 @@
+pageType: content
+background:
+  type: solid
+  color: "$bg"
+notes: 40 秒口播（林）：执行管理是一个显式状态机，不是 while 循环糊起来的。每一步固定四步：先按 token 预算装配上下文，再让模型决策——模型出错不抛异常，统一归一成 finish_reason=ERROR；然后工具调用走中间件；最后立刻落库存快照，所以任何一步崩了都能从断点续跑。终止条件四种：DONE、超步数、超时、模型错误。注意 CONFIRM 挂起不算失败，任务只是进入 WAITING_CONFIRM，批准后 resume 继续。
+elements:
+  - elementId: kicker
+    elementType: text
+    bounds: [48, 24, 400, 16]
+    content: {style: "$kicker", text: "02 · 内核设计"}
+  - elementId: title
+    elementType: text
+    bounds: [48, 44, 720, 38]
+    content: {style: "$title", text: 执行管理：状态机驱动的 Agent Loop}
+  - elementId: title-rule
+    elementType: shape
+    bounds: [48, 92, 60, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: fig
+    elementType: image
+    bounds: [48, 108, 430, 300]
+    src: media/fig6-loop.png
+    fit: {mode: contain}
+    border: {style: solid, width: 1, color: "$line"}
+  - elementId: fig-caption
+    elementType: text
+    bounds: [48, 414, 430, 14]
+    content: {style: "$caption", align: [center, top], text: "FIG-6　执行管理主循环（Runtime 状态机）"}
+  - elementId: left-note
+    elementType: text
+    bounds: [48, 440, 430, 56]
+    content:
+      style: "$small"
+      text: |
+        <p>每步结束即落库（save + checkpoint），任意一步崩溃都能从断点恢复——详见 P5 状态存储。</p>
+  - elementId: formula
+    elementType: text
+    bounds: [500, 108, 412, 26]
+    content:
+      fontSize: 16
+      color: "$ink"
+      bold: true
+      text: |
+        <p>\(S_{t+1} = f_\theta(S_t, o_t)\)　<span style="font-size:11px; color:$gray;">每步是一个可落库的状态转移</span></p>
+  - elementId: steps-table
+    elementType: table
+    bounds: [500, 142, 412, 176]
+    columnWidths: [0.28, 0.72]
+    rowHeights: [0.2, 0.2, 0.2, 0.2, 0.2]
+    style: "$default"
+    rows:
+      - - text: 步骤
+        - text: 实现
+      - - text: ① Build Context
+        - text: Memory.build_context 按 token 预算裁剪上下文
+      - - text: ② LLM Decide
+        - text: LLMClient.chat；错误归一 finish_reason=ERROR，不抛异常
+      - - text: ③ Tool Execute
+        - text: Tool Runtime 固定四步中间件（见 P9）
+      - - text: ④ Update State
+        - text: save + checkpoint，每步落 SQLite 快照
+  - elementId: term-table
+    elementType: table
+    bounds: [500, 330, 412, 118]
+    columnWidths: [0.28, 0.72]
+    rowHeights: [0.25, 0.25, 0.25, 0.25]
+    style: "$default"
+    rows:
+      - - text: 终止状态
+        - text: 触发条件
+      - - text: DONE
+        - text: 模型判定目标完成
+      - - text: FAILED
+        - text: 达 max_steps（默认 20）/ model_error
+      - - text: TIMEOUT
+        - text: 运行超 300s（可配置）
+  - elementId: term-note
+    elementType: text
+    bounds: [500, 458, 412, 50]
+    content:
+      style: "$small"
+      text: |
+        <p><strong>CONFIRM 挂起非失败</strong>：状态置 WAITING_CONFIRM，approve 后 resume 续跑；状态全集 PENDING / RUNNING / WAITING_CONFIRM / DONE / FAILED / TIMEOUT。</p>
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [48, 512, 864, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer-left
+    elementType: text
+    bounds: [48, 518, 300, 14]
+    content: {style: "$caption", text: Mini AgentOS · OS 实验课答辩}
+  - elementId: footer-page
+    elementType: text
+    bounds: [856, 518, 56, 14]
+    content: {style: "$caption", align: [right, top], text: 04 / 15}

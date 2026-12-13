@@ -1,0 +1,93 @@
+pageType: cover
+background:
+  type: solid
+  color: "$bg"
+notes: 开场 10 秒：大语言模型让 Agent 能完成复杂任务，但"谁来调度它、它能记住什么、它被允许做什么"这些运行问题，需要一个操作系统式的内核来回答——这就是我们实现的东西。
+elements:
+  - elementId: swatch
+    elementType: shape
+    bounds: [0, 0, 300, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: swatch-strip
+    elementType: shape
+    bounds: [300, 0, 8, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$accent"}
+  - elementId: swatch-kicker
+    elementType: text
+    bounds: [40, 56, 220, 20]
+    content:
+      fontSize: 13
+      color: "#FFFFFF"
+      letterSpacing: 3
+      bold: true
+      text: 课 程 答 辩
+  - elementId: swatch-os
+    elementType: text
+    bounds: [36, 380, 240, 110]
+    content:
+      align: [left, bottom]
+      text: |
+        <p><span style="font-size:72px; color:#FFFFFF;"><strong>OS</strong></span></p>
+  - elementId: swatch-line
+    elementType: shape
+    bounds: [40, 372, 56, 3]
+    shapeName: rect
+    fill: {type: solid, color: "#FFFFFF"}
+  - elementId: swatch-sub
+    elementType: text
+    bounds: [40, 496, 240, 16]
+    content:
+      fontSize: 11
+      color: "#D8E0DC"
+      text: AgentOS / AIOS 大作业
+  - elementId: kicker
+    elementType: text
+    bounds: [348, 108, 560, 18]
+    content:
+      style: "$kicker"
+      text: OS 实验课 · 期末大作业
+  - elementId: title
+    elementType: text
+    bounds: [348, 132, 560, 72]
+    content:
+      align: [left, middle]
+      text: |
+        <p><span style="font-size:52px; color:$ink;"><strong>Mini AgentOS</strong></span></p>
+  - elementId: subtitle
+    elementType: text
+    bounds: [348, 212, 560, 28]
+    content:
+      fontSize: 20
+      color: "$primary"
+      bold: true
+      text: 面向 AI Agent 的迷你操作系统内核
+  - elementId: desc
+    elementType: text
+    bounds: [348, 252, 540, 44]
+    content:
+      style: "$body"
+      color: "$gray"
+      text: 把进程调度、内存管理、系统调用、访问控制与进程间通信，映射到 AI Agent 的运行管理之上。
+  - elementId: member-line
+    elementType: shape
+    bounds: [348, 356, 56, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+  - elementId: members
+    elementType: text
+    bounds: [348, 372, 560, 96]
+    content:
+      fontSize: 13
+      color: "$ink"
+      lineHeight: 1.7
+      text: |
+        <p>林天问 241250034 ｜ 郭启涵 241250041</p>
+        <p>戴安信 241250050 ｜ 陈陆源 241250070</p>
+  - elementId: date
+    elementType: text
+    bounds: [348, 486, 560, 16]
+    content:
+      style: "$small"
+      text: 2026 年 12 月 · 第 17–18 周答辩
