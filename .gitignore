@@ -45,4 +45,7 @@ experiments/baseline-reports/
 .scratch/
 rec-*.mp4
 
+# 个人答辩稿（私有，不入库）
+docs/demo/郭启涵-答辩全稿.*
+
 
